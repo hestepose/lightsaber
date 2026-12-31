@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Lightsaber Simulator</title>
+<style>
+  :root { --blade: #2d8cff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05050a; color: #fff;
+    font-family: system-ui, sans-serif; overflow: hidden; touch-action: none; user-select: none; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    transition: background .08s; }
+  body.flash { background: #14142a; }
+  #saber { position: relative; width: 36px; height: 70vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end; transform-origin: 50% 100%; margin-bottom: 120px;
+    transition: transform .08s linear; }
+  #blade { width: 18px; height: 0; border-radius: 9px 9px 0 0; background: #fff;
+    box-shadow: 0 0 10px 4px var(--blade), 0 0 40px 14px var(--blade), 0 0 90px 30px var(--blade);
+    transition: height .45s cubic-bezier(.3,1.4,.5,1); }
+  #saber.on #blade { height: calc(70vh - 150px); }
+  #hilt { width: 30px; height: 150px; border-radius: 4px;
+    background: linear-gradient(90deg,#333,#bbb 40%,#555 60%,#222); border-bottom: 10px solid #111; }
+  #ui { position: fixed; top: 0; left: 0; right: 0; padding: 14px; text-align: center; }
+  h1 { font-size: 1.1rem; margin: 0 0 8px; letter-spacing: .15em; text-transform: uppercase; }
+  button { font: inherit; padding: 10px 18px; margin: 4px; border: 1px solid #fff5; border-radius: 8px;
+    background: #ffffff14; color: #fff; }
+  .colors button { width: 36px; height: 36px; padding: 0; border-radius: 50%; }
+  #msg { font-size: .8rem; opacity: .7; margin-top: 6px; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Lightsaber Simulator</h1>
+  <button id="toggle">Ignite</button>
+  <div class="colors">
+    <button style="background:#2d8cff" data-c="#2d8cff" aria-label="Blue"></button>
+    <button style="background:#2bff5a" data-c="#2bff5a" aria-label="Green"></button>
+    <button style="background:#ff2b2b" data-c="#ff2b2b" aria-label="Red"></button>
+    <button style="background:#a83dff" data-c="#a83dff" aria-label="Purple"></button>
+  </div>
+  <div id="msg">Tap Ignite, then swing your phone.</div>
+</div>
+<div id="saber"><div id="blade"></div><div id="hilt"></div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const saber = $('#saber'), msg = $('#msg');
+let ctx, hum, humGain, on = false, lastSwing = 0, lastFlash = 0, motionReady = false;
+
+function initAudio() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  hum = ctx.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 90;
+  const hum2 = ctx.createOscillator(); hum2.type = 'square'; hum2.frequency.value = 91.5;
+  const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 400;
+  humGain = ctx.createGain(); humGain.gain.value = 0;
+  hum.connect(filter); hum2.connect(filter); filter.connect(humGain); humGain.connect(ctx.destination);
+  hum.start(); hum2.start();
+}
+
+function sweep(from, to, dur, vol = .25) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(from, ctx.currentTime);
+  o.frequency.exponentialRampToValueAtTime(to, ctx.currentTime + dur);
+  g.gain.setValueAtTime(vol, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + dur);
+  o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
+}
+
+function setOn(v) {
+  on = v; saber.classList.toggle('on', on);
+  $('#toggle').textContent = on ? 'Power off' : 'Ignite';
+  if (!ctx) return;
+  humGain.gain.setTargetAtTime(on ? .12 : 0, ctx.currentTime, .1);
+  sweep(on ? 100 : 400, on ? 400 : 60, .5);
+}
+
+function swing(mag) {
+  if (!on) return;
+  const now = performance.now();
+  if (mag > 12 && now - lastSwing > 250) {
+    lastSwing = now;
+    sweep(200 + Math.min(mag, 40) * 8, 80, .35, .3);
+    if (navigator.vibrate) navigator.vibrate(30);
+  }
+  if (mag > 18 && now - lastFlash > 150) {
+    lastFlash = now; document.body.classList.add('flash');
+    setTimeout(() => document.body.classList.remove('flash'), 80);
+  }
+  if (humGain) hum.frequency.setTargetAtTime(90 + Math.min(mag, 40) * 2, ctx.currentTime, .05);
+}
+
+function onMotion(e) {
+  const r = e.rotationRate;
+  if (!r) return;
+  swing(Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0) / 15);
+}
+
+function onOrient(e) {
+  if (e.gamma == null) return;
+  const tilt = Math.max(-45, Math.min(45, e.gamma));
+  saber.style.transform = `rotate(${tilt}deg)`;
+}
+
+async function enableMotion() {
+  if (motionReady) return;
+  try {
+    for (const Ev of [DeviceMotionEvent, DeviceOrientationEvent]) {
+      if (typeof Ev.requestPermission === 'function' && await Ev.requestPermission() !== 'granted')
+        throw new Error('denied');
+    }
+    addEventListener('devicemotion', onMotion);
+    addEventListener('deviceorientation', onOrient);
+    motionReady = true;
+    msg.textContent = 'Swing your phone!';
+  } catch (err) {
+    msg.textContent = 'Motion access denied. Tap the screen to swing manually.';
+  }
+}
+
+$('#toggle').addEventListener('click', async () => {
+  initAudio(); if (ctx.state === 'suspended') ctx.resume();
+  await enableMotion();
+  setOn(!on);
+});
+
+document.querySelectorAll('.colors button').forEach(b =>
+  b.addEventListener('click', () => document.documentElement.style.setProperty('--blade', b.dataset.c)));
+
+// Fallbacks for desktop: tap/click to swing
+document.body.addEventListener('pointerdown', e => {
+  if (e.target.closest('#ui')) return;
+  saber.style.transform = `rotate(${e.clientX > innerWidth / 2 ? 35 : -35}deg)`;
+  swing(30);
+});
+document.body.addEventListener('pointerup', () => { if (!motionReady) saber.style.transform = ''; });
+if (!window.DeviceMotionEvent) msg.textContent = 'No motion sensors found. Tap the screen to swing.';
+</script>
+</body>
+</html>
