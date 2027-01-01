@@ -1,0 +1,6 @@
+Power Up, Power Down and Energy Sword by Qvantor
+https://qvantor.itch.io/power-up-power-down-energy-sword-sfx
+License: CC0 1.0 Universal (see LICENSE.txt).
+
+These five WAV files are unchanged originals from the publisher's archive.
+They are source assets, not files currently served by Firebase Hosting.
