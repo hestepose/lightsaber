@@ -85,7 +85,7 @@ haptics.addEventListener('change', () => {
 
 const media = navigator.mediaDevices;
 const hasCameraAPI = typeof media?.getUserMedia === 'function';
-$('torch-controls').hidden = !hasCameraAPI;
+torchButton.hidden = $('torch-status').hidden = !hasCameraAPI;
 let torchState = 'off';
 const torch = createTorch(media, state => {
   torchState = state;

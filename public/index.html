@@ -8,7 +8,7 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icons/kyber.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icons/kyber-180.png">
-    <link rel="stylesheet" href="./saber.css?v=16">
+    <link rel="stylesheet" href="./saber.css?v=18">
     <script type="module" src="./saber.js"></script>
   </head>
   <body>
@@ -93,78 +93,82 @@
         <button type="submit" autofocus>Done</button>
       </form>
     </dialog>
-    <dialog id="armory-guide" class="sheet" aria-labelledby="armory-title">
+    <dialog id="armory-guide" class="sheet compact-sheet" aria-labelledby="armory-title">
       <form method="dialog">
         <header class="sheet-header"><h2 id="armory-title">Armory</h2><button type="submit" autofocus>Done</button></header>
-        <section class="panel" aria-labelledby="hilt-label">
-          <h3 id="hilt-label">Hilt</h3>
-          <div class="hilts" role="group" aria-labelledby="hilt-label">
-            <button type="button" data-hilt="classic" aria-pressed="true"><img src="./icons/hilt-classic.svg" alt="" draggable="false">Classic</button>
-            <button type="button" data-hilt="curved" aria-pressed="false"><img src="./icons/hilt-curved.svg" alt="" draggable="false">Curved</button>
-            <button type="button" data-hilt="guard" aria-pressed="false"><img src="./icons/hilt-guard.svg" alt="" draggable="false">Crossguard</button>
-            <button type="button" data-hilt="thin-neck" aria-pressed="false"><img src="./icons/hilt-thin-neck.svg" alt="" draggable="false">Thin Neck</button>
-            <button type="button" data-hilt="scavenger" aria-pressed="false"><img src="./icons/hilt-scavenger.svg" alt="" draggable="false">Scavenger</button>
-          </div>
-        </section>
-        <section class="panel" aria-labelledby="crystal-condition">
-          <h3 id="crystal-condition">Crystal condition</h3>
-          <div class="diagnostics">
-            <label for="cracked-kyber">Cracked Kyber</label>
-            <input id="cracked-kyber" type="checkbox" aria-describedby="cracked-description">
-          </div>
-          <p id="cracked-description" class="option-description">Jagged, unstable glow in your selected crystal color.</p>
-        </section>
-        <section class="panel diagnostics" aria-label="Sound">
-          <label for="sound-font">Sound font</label>
-          <select id="sound-font">
-            <option value="teensy" selected>TeensySF</option>
-            <option value="coda">CODA</option>
-          </select>
-          <a class="credits" id="font-credits" href="./audio/teensy/CREDITS.txt" target="_blank" rel="noopener">Audio credits</a>
-        </section>
+        <div class="sheet-body">
+          <section class="panel" aria-labelledby="hilt-label">
+            <h3 id="hilt-label">Hilt</h3>
+            <div class="hilts" role="group" aria-labelledby="hilt-label">
+              <button type="button" data-hilt="classic" aria-pressed="true"><img src="./icons/hilt-classic.svg" alt="" draggable="false">Classic</button>
+              <button type="button" data-hilt="curved" aria-pressed="false"><img src="./icons/hilt-curved.svg" alt="" draggable="false">Curved</button>
+              <button type="button" data-hilt="guard" aria-pressed="false"><img src="./icons/hilt-guard.svg" alt="" draggable="false">Crossguard</button>
+              <button type="button" data-hilt="thin-neck" aria-pressed="false"><img src="./icons/hilt-thin-neck.svg" alt="" draggable="false">Thin Neck</button>
+              <button type="button" data-hilt="scavenger" aria-pressed="false"><img src="./icons/hilt-scavenger.svg" alt="" draggable="false">Scavenger</button>
+              <button type="button" data-hilt="sentinel" aria-pressed="false"><img src="./icons/hilt-sentinel.svg" alt="" draggable="false">Sentinel</button>
+            </div>
+          </section>
+          <section class="panel" aria-labelledby="armory-options">
+            <h3 id="armory-options">Blade &amp; sound</h3>
+            <div class="diagnostics armory-options">
+              <div>
+                <label for="cracked-kyber">Cracked Kyber</label>
+                <small id="cracked-description">Jagged blade glow</small>
+              </div>
+              <input id="cracked-kyber" type="checkbox" aria-describedby="cracked-description">
+              <label for="sound-font">Sound font</label>
+              <select id="sound-font">
+                <option value="teensy" selected>TeensySF</option>
+                <option value="coda">CODA</option>
+              </select>
+              <a class="credits" id="font-credits" href="./audio/teensy/CREDITS.txt" target="_blank" rel="noopener">Audio credits</a>
+            </div>
+          </section>
+        </div>
       </form>
     </dialog>
-    <dialog id="motion-guide" class="sheet" aria-labelledby="motion-title">
+    <dialog id="motion-guide" class="sheet compact-sheet" aria-labelledby="motion-title">
       <form method="dialog">
         <header class="sheet-header"><h2 id="motion-title">Settings</h2><button type="submit" autofocus>Done</button></header>
-        <section class="panel" aria-labelledby="motion-label">
-          <h3 id="motion-label">Motion</h3>
-          <div class="motion-connection">
-            <button id="enable-motion" type="button" aria-describedby="motion-steps">Enable motion</button>
-            <p id="motion-steps" class="option-description" role="status"></p>
-          </div>
-          <div class="diagnostics">
-            <span>Input</span><output id="motion-source" aria-label="Motion input">—</output>
-            <label for="motion-strength">Swing strength</label><meter id="motion-strength" min="0" max="500" value="0"></meter>
-            <label for="sensitivity">Sensitivity</label>
-            <select id="sensitivity">
-              <option value="low">Low</option>
-              <option value="normal" selected>Normal</option>
-              <option value="high">High</option>
-            </select>
-            <label for="flick-ignite">Flick to ignite</label>
-            <input id="flick-ignite" type="checkbox" aria-describedby="flick-description">
-          </div>
-          <p id="flick-description" class="option-description">With the blade off, make a quick wrist snap and let it come to a stop.</p>
-        </section>
-        <section class="panel" aria-labelledby="feedback-label">
-          <h3 id="feedback-label">Feedback</h3>
-          <div class="diagnostics">
-            <label for="haptics">Clash vibration</label><input id="haptics" type="checkbox" checked>
-            <label for="screen-light">Screen lighting</label><input id="screen-light" type="checkbox" checked>
-          </div>
-        </section>
-        <section class="panel" aria-labelledby="device-label">
-          <h3 id="device-label">Device</h3>
-          <div class="diagnostics">
-            <label for="keep-awake">Keep screen awake</label><input id="keep-awake" type="checkbox" checked>
-          </div>
-          <div class="torch-controls" id="torch-controls" hidden>
-            <button id="torch" type="button" aria-describedby="torch-status" aria-pressed="false" disabled>Rear LED</button>
-            <p id="torch-status" class="option-description" role="status">Ignite the blade to use the rear LED.</p>
-          </div>
-          <button id="install" type="button">Install app</button>
-        </section>
+        <div class="sheet-body settings-body">
+          <section class="panel" aria-labelledby="motion-label">
+            <div class="settings-heading">
+              <h3 id="motion-label">Motion</h3>
+              <output id="motion-source" aria-label="Motion input">—</output>
+            </div>
+            <div class="motion-connection">
+              <button id="enable-motion" type="button" aria-describedby="motion-steps">Enable motion</button>
+              <p id="motion-steps" class="option-description" role="status"></p>
+            </div>
+            <div class="diagnostics">
+              <label for="motion-strength">Swing strength</label><meter id="motion-strength" min="0" max="500" value="0"></meter>
+              <label for="sensitivity">Sensitivity</label>
+              <select id="sensitivity">
+                <option value="low">Low</option>
+                <option value="normal" selected>Normal</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+            <label class="setting-switch">
+              <span>Flick to ignite<small id="flick-description">Quick wrist snap with the blade off</small></span>
+              <input id="flick-ignite" type="checkbox" aria-label="Flick to ignite" aria-describedby="flick-description">
+            </label>
+          </section>
+          <section class="panel" aria-labelledby="feedback-label">
+            <h3 id="feedback-label">Feedback</h3>
+            <label class="setting-switch">Clash vibration<input id="haptics" type="checkbox" checked></label>
+            <label class="setting-switch">Screen lighting<input id="screen-light" type="checkbox" checked></label>
+          </section>
+          <section class="panel" aria-labelledby="device-label">
+            <h3 id="device-label">Device</h3>
+            <label class="setting-switch">Keep screen awake<input id="keep-awake" type="checkbox" checked></label>
+            <div class="device-actions">
+              <button id="torch" type="button" aria-describedby="torch-status" aria-pressed="false" disabled hidden>Rear LED</button>
+              <button id="install" type="button">Install app</button>
+              <p id="torch-status" class="option-description" role="status" hidden>Ignite the blade to use the rear LED.</p>
+            </div>
+          </section>
+        </div>
       </form>
     </dialog>
   </body>

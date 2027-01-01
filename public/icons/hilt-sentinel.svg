@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 224">
+  <defs>
+    <linearGradient id="alloy">
+      <stop stop-color="#19242d"/><stop offset=".25" stop-color="#647984"/>
+      <stop offset=".39" stop-color="#d9e2e6"/><stop offset=".53" stop-color="#879ca9"/>
+      <stop offset=".75" stop-color="#405661"/><stop offset="1" stop-color="#15232d"/>
+    </linearGradient>
+    <linearGradient id="ceramic">
+      <stop stop-color="#586773"/><stop offset=".32" stop-color="#b6c0c3"/><stop offset=".44" stop-color="#e4eae7"/>
+      <stop offset=".64" stop-color="#a4b5bf"/><stop offset="1" stop-color="#4e6571"/>
+    </linearGradient>
+    <linearGradient id="grip">
+      <stop stop-color="#141e26"/><stop offset=".36" stop-color="#40525b"/><stop offset=".69" stop-color="#2a3740"/><stop offset="1" stop-color="#131e25"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#alloy)" stroke="#101a21" stroke-width="2" d="M24 2h32l10 9v26l-9 10v24l7 9v108l-6 9v16l-12 9H34l-12-9v-16l-6-9V80l7-9V47l-9-10V11z"/>
+  <path fill="url(#ceramic)" stroke="#354856" d="M24 4h32l7 9v21l-8 6H25l-8-6V13zM27 71h26l8 11v92l-8 13H27l-8-13V82z"/>
+  <path fill="url(#grip)" stroke="#192730" d="M23 88l9-7h16l9 7v82l-9 8H32l-9-8z"/>
+  <path fill="#0f1c25" d="M24 11h32v8H24zm4 13h24v6H28zm0 174h24v7H28zm6 12h12v6H34z"/>
+  <path fill="#71909c" d="m17 28 6 3v8l-6-5zm46 0-6 3v8l6-5zM21 96l4 5v58l-4 5zm38 0-4 5v58l4 5z"/>
+  <path fill="none" stroke="#94a6b0" stroke-width="1.45" d="m26 102 8 7h12l8-7m-28 14 8 7h12l8-7m-28 14 8 7h12l8-7m-28 14 8 7h12l8-7m-28 14 8 7h12l8-7"/>
+  <path fill="#1a2b36" stroke="#a9bdc2" d="M30 46h20l4 5v12l-4 5H30l-4-5V51z"/>
+  <path fill="none" stroke="#e6e9df" stroke-opacity=".7" d="M24 9h32M29 73h22M31 189h18M26 10v8M55 84l4 6v7"/>
+  <circle cx="40" cy="57" r="6.8" fill="#141f27" stroke="#a2b6be"/>
+</svg>
