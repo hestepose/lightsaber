@@ -29,7 +29,8 @@ const fontCredits = $('font-credits');
 const fullscreen = $('fullscreen');
 const install = $('install');
 const guide = $('install-guide');
-const swatches = [...document.querySelectorAll('[data-color]')];
+const palette = document.querySelector('.palette');
+const swatches = [...palette.querySelectorAll('[data-color]')];
 
 function remember(key, value) {
   try { localStorage.setItem(`saber-${key}`, value); } catch { /* Storage is optional. */ }
@@ -167,20 +168,73 @@ sound.addEventListener('click', () => {
   void setSound(active && audible && !document.hidden, undefined, fontPicker.value);
 });
 
-function selectColor(selected) {
+let selectedColorIndex;
+const swatchSlides = new Map();
+const swatchCount = swatches.length;
+const outerSlot = Math.floor(swatchCount / 2);
+const swatchTransform = slot => `translateX(${slot * 100 - 50}%)`;
+
+function slideSwatch(swatch, from, to, opacity) {
+  const end = to + swatchCount * Math.round((from - to) / swatchCount);
+  const frames = [{ transform: swatchTransform(from), opacity, offset: 0 }];
+  if (end !== to) {
+    // Hide the swap where the crystal crosses the clipped edge of the rail.
+    const edge = Math.sign(end) * swatchCount / 2;
+    const offset = Math.max(0, Math.min(1, (edge - from) / (end - from)));
+    frames.push({ transform: swatchTransform(edge), opacity: 0, offset },
+      { transform: swatchTransform(-edge), opacity: 0, offset });
+  }
+  frames.push({ transform: swatchTransform(to), opacity: 1, offset: 1 });
+  const slide = swatch.animate(frames, { duration: 290, easing: 'cubic-bezier(.2,.68,.27,1)' });
+  swatchSlides.set(swatch, slide);
+  slide.onfinish = () => { if (swatchSlides.get(swatch) === slide) swatchSlides.delete(swatch); };
+}
+
+function selectColor(index, animate = false) {
+  if (index === selectedColorIndex) return;
+  const selected = swatches[index];
+  const rail = animate && !reducedEffects.matches ? palette.getBoundingClientRect() : null;
+  const start = rail?.width ? swatches.map(swatch => {
+    const { x, width } = swatch.getBoundingClientRect();
+    return { slot: (x + width / 2 - rail.x - rail.width / 2) / width, opacity: getComputedStyle(swatch).opacity };
+  }) : null;
+
+  selectedColorIndex = index;
   bladeColor = selected.style.getPropertyValue('--swatch');
   root.style.setProperty('--blade', bladeColor);
   $('crystal-name').textContent = selected.getAttribute('aria-label');
-  for (const swatch of swatches) swatch.setAttribute('aria-pressed', String(swatch === selected));
-}
-
-selectColor(swatches.find(button => button.dataset.color === recall('color')) ?? swatches[0]);
-for (const swatch of swatches) {
-  swatch.addEventListener('click', () => {
-    selectColor(swatch);
-    remember('color', swatch.dataset.color);
+  swatches.forEach((swatch, position) => {
+    const slot = (position - index + swatchCount + outerSlot) % swatchCount - outerSlot;
+    swatchSlides.get(swatch)?.cancel();
+    swatchSlides.delete(swatch);
+    swatch.style.setProperty('--slot', slot);
+    swatch.setAttribute('aria-pressed', String(swatch === selected));
+    swatch.tabIndex = swatch === selected ? 0 : -1;
+    if (start) slideSwatch(swatch, start[position].slot, slot, start[position].opacity);
   });
 }
+
+selectColor(Math.max(0, swatches.findIndex(button => button.dataset.color === recall('color'))));
+function chooseCrystal(index) {
+  selectColor(index, true);
+  remember('color', swatches[index].dataset.color);
+}
+swatches.forEach((swatch, index) => swatch.addEventListener('click', () => {
+  chooseCrystal(index);
+  if (palette.contains(document.activeElement)) swatch.focus({ preventScroll: true });
+}));
+palette.addEventListener('keydown', event => {
+  const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+  if (!step) return;
+  event.preventDefault();
+  chooseCrystal((selectedColorIndex + swatchCount + step) % swatchCount);
+  swatches[selectedColorIndex].focus({ preventScroll: true });
+});
+reducedEffects.addEventListener('change', () => {
+  if (!reducedEffects.matches) return;
+  for (const slide of swatchSlides.values()) slide.cancel();
+  swatchSlides.clear();
+});
 
 const hilts = [...armory.querySelectorAll('button[data-hilt]')];
 function selectHilt(selected) {

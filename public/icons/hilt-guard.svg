@@ -1,18 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 224">
   <defs>
     <linearGradient id="steel">
-      <stop stop-color="#161c20"/><stop offset=".28" stop-color="#5a6668"/>
-      <stop offset=".48" stop-color="#9a9f9a"/><stop offset=".7" stop-color="#3d4548"/><stop offset="1" stop-color="#1b2226"/>
+      <stop stop-color="#10151c"/><stop offset=".18" stop-color="#44545e"/><stop offset=".31" stop-color="#8b9ba1"/>
+      <stop offset=".4" stop-color="#cbd0c9"/><stop offset=".54" stop-color="#65747b"/><stop offset=".78" stop-color="#313d47"/><stop offset="1" stop-color="#151c26"/>
+    </linearGradient>
+    <linearGradient id="oxide" x2="0" y2="1">
+      <stop stop-color="#cba27d"/><stop offset=".32" stop-color="#997258"/><stop offset="1" stop-color="#47342e"/>
     </linearGradient>
     <pattern id="vents" width="18" height="11" patternUnits="userSpaceOnUse">
-      <path d="m3 8 12-5" stroke="#555e60" stroke-width="2"/>
-      <path d="m2 10 12-5" stroke="#12181a"/>
+      <path d="M1 5h14l3-3" fill="none" stroke="#70818a" stroke-width="1.15"/>
+      <path d="M1 7h14l3-3" fill="none" stroke="#080e16" stroke-width="2"/>
     </pattern>
   </defs>
   <path fill="url(#steel)" stroke="#101517" stroke-width="2" d="M27 1h26l5 8-1 14h18l4 7-4 12-18 4-1 145 4 12-1 12-10 8H31l-10-8-1-12 4-12-1-145-18-4-4-12 4-7h18l-1-14z"/>
-  <path fill="#171c1e" d="M28 8h24v13H28zM2 30l17 1v7L4 35zm59 1 17-1-2 5-15 3zM28 75h24v110H28z"/>
-  <path fill="url(#vents)" d="M29 82h22v97H29z"/>
-  <path fill="none" stroke="#d09862" stroke-width="2" d="m17 45 7 5m39-5-7 5M26 189h28M23 203h34"/>
-  <path fill="none" stroke="#b1b5ad" stroke-opacity=".64" d="M29 5h22m-18 18h14M26 65h28M31 215h18"/>
-  <circle cx="40" cy="62" r="7.4" fill="#172125" stroke="#9ca59c"/>
+  <path fill="url(#oxide)" d="M27 21h26l5 4h16l3 4-18 3-7 15H28l-7-15-18-3 3-4h16zM26 188h28l5 10H21z"/>
+  <path fill="#111820" stroke="#748189" stroke-width=".7" d="M29 8h22v11H29zM4 31l16 2 2 7-16-3zm56 2 16-2-2 6-16 3zM28 77h24v107H28zM23 203h34l-1 8H24z"/>
+  <path fill="#28333b" d="M31 81h18v99H31z"/>
+  <path fill="url(#vents)" d="M31 81h18v99H31z"/>
+  <path fill="none" stroke="#cbd0c9" stroke-opacity=".67" d="M30 5h20M9 27h12m38 0h11M31 46h18M26 78v106m28-106v106M24 200h32m-25 16h18"/>
+  <path fill="#202c32" stroke="#ada396" stroke-width=".8" d="M31 52h18l5 6v9l-6 6H32l-6-6v-9z"/>
+  <circle cx="40" cy="62" r="7.4" fill="#101921" stroke="#a5a79b"/>
 </svg>

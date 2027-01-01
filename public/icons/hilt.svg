@@ -1,35 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 224">
   <defs>
-    <linearGradient id="metal">
-      <stop stop-color="#222a31"/>
-      <stop offset=".22" stop-color="#62727d"/>
-      <stop offset=".37" stop-color="#c7d0d5"/>
-      <stop offset=".56" stop-color="#77878f"/>
-      <stop offset=".8" stop-color="#384751"/>
-      <stop offset="1" stop-color="#182129"/>
+    <linearGradient id="alloy">
+      <stop stop-color="#19242d"/><stop offset=".12" stop-color="#4c626f"/><stop offset=".29" stop-color="#9fb3bc"/>
+      <stop offset=".36" stop-color="#edf3f2"/><stop offset=".47" stop-color="#8f9ea4"/><stop offset=".66" stop-color="#4c5d67"/>
+      <stop offset=".85" stop-color="#273744"/><stop offset="1" stop-color="#111c26"/>
+    </linearGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#33241d"/><stop offset=".2" stop-color="#96774d"/><stop offset=".39" stop-color="#efd5a1"/>
+      <stop offset=".63" stop-color="#9b7146"/><stop offset="1" stop-color="#382820"/>
     </linearGradient>
     <linearGradient id="grip">
-      <stop stop-color="#12191e"/>
-      <stop offset=".4" stop-color="#414a50"/>
-      <stop offset=".7" stop-color="#252e34"/>
-      <stop offset="1" stop-color="#0e1418"/>
+      <stop stop-color="#10181f"/><stop offset=".35" stop-color="#40505b"/><stop offset=".6" stop-color="#252f38"/><stop offset="1" stop-color="#0c1218"/>
     </linearGradient>
-    <linearGradient id="bronze">
-      <stop stop-color="#503927"/>
-      <stop offset=".44" stop-color="#ad8961"/>
-      <stop offset="1" stop-color="#443222"/>
+    <linearGradient id="sheen" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".3"/><stop offset=".22" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".71" stop-color="#02060b" stop-opacity=".2"/><stop offset="1" stop-color="#02060b" stop-opacity=".56"/>
     </linearGradient>
-    <pattern id="ribs" width="50" height="10" patternUnits="userSpaceOnUse">
-      <path d="M0 2H50" stroke="#aab7bf" opacity=".19"/>
-      <path d="M0 5H50" stroke="#080e12" stroke-width="3"/>
+    <pattern id="knurl" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="m-1 1 5 5M1-1l5 5M-1 4 4-1M1 6l5-5" stroke="#adbec6" stroke-opacity=".28" stroke-width=".65"/>
     </pattern>
   </defs>
-  <path fill="#090d10" d="M10 5 22 0h36l12 5 3 12-4 16-10 10v145l6 10v18l-9 8H24l-9-8v-18l6-10V43L11 33 7 17z"/>
-  <path fill="url(#metal)" stroke="#8999a2" stroke-width=".6" d="M12 8 23 2h34l11 6 3 10-4 13-10 11v147l6 11v14l-8 8H25l-8-8v-14l6-11V42L13 31 9 18z"/>
-  <path fill="url(#grip)" d="M11 13h58l2 5-4 13H13l-4-13zM23 85h34v101H23z"/>
-  <path fill="url(#ribs)" d="M23 89h34v97H23z"/>
-  <path fill="url(#bronze)" d="M21 41h38v9H21zM21 75h38v8H21zM20 192h40l4 7H16z"/>
-  <path fill="#0d1419" d="M29 52h22v20H29zM16 17h9v9h-9zm19 0h10v9H35zm20 0h9v9h-9zM18 204h44v5H18zm6 10h32v3H24z"/>
-  <circle cx="40" cy="65" r="8" fill="#111a20" stroke="#778a95"/>
-  <path d="M27 94v87m27-87v87M14 11h52M25 200h30" fill="none" stroke="#d2dee5" stroke-width=".75" opacity=".4"/>
+  <path fill="url(#alloy)" stroke="#0e161e" stroke-width="2" d="M15 9 29 1h23l15 9 5 12-5 15-12 11v34l7 9v98l6 10v12l-11 11H23l-11-11v-12l6-10V91l7-9V48L13 37 8 22z"/>
+  <path fill="url(#sheen)" d="M15 9 29 1h23l15 9 5 12-5 15-12 11v34l7 9v98l6 10v12l-11 11H23l-11-11v-12l6-10V91l7-9V48L13 37 8 22z"/>
+  <path fill="url(#brass)" d="M16 10 29 3h23l14 7-4 5H20zM22 38h36l-5 10H27zM24 78h32v8H24zM17 193h46l4 7H13z"/>
+  <path fill="url(#grip)" stroke="#202a31" d="M17 16h46l5 8-3 7H15l-3-7zM21 96l6-5h26l6 5v88l-5 6H26l-5-6z"/>
+  <path fill="url(#knurl)" d="M25 98h30v86H25z"/>
+  <path fill="#0d151d" d="M16 22h11v5H16zm17 0h14v5H33zm20 0h11v5H53zM31 8h18v4H31zM16 205h48v4H16z"/>
+  <path fill="url(#alloy)" stroke="#080d13" stroke-width=".65" d="M24 96h5v88l-5-3zm27 0h5v85l-5 3zM33 99h5v85h-5zm9 0h5v85h-5z"/>
+  <path fill="#19242c" stroke="#8c9da2" stroke-width=".7" d="M31 53h18l4 6v12l-4 5H31l-4-5V59z"/>
+  <circle cx="40" cy="65" r="7.5" fill="#0d141a" stroke="#b5a68a" stroke-width="1.3"/>
+  <path fill="none" stroke="#e6e7db" stroke-opacity=".58" stroke-width=".95" d="M18 14h44M29 49h22M31 82h18m-29 8h40M16 201h48m-42 13h36m-35-96v36m4 17v10"/>
+  <path fill="none" stroke="#493727" stroke-width="1.3" d="M27 217h6m4 0h6m4 0h6"/>
 </svg>
