@@ -87,7 +87,7 @@ button[hidden] { display: none; }
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  transform: rotate(var(--lean, 0deg));
+  transform: rotate(calc(var(--lean, 0deg) + var(--gesture, 0deg)));
   transform-origin: center 78%;
   transition: transform 150ms ease-out;
   pointer-events: none;
@@ -110,6 +110,20 @@ button[hidden] { display: none; }
 }
 
 .saber.is-on .blade { transform: scaleY(1); opacity: 1; transition: transform 320ms ease-out, opacity 120ms ease-out; }
+
+.spark {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  left: 50%;
+  top: 38%;
+  translate: -50% -50%;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 7% 47% at center, #fff, #fff7 36%, transparent 98%),
+    radial-gradient(ellipse 47% 6% at center, #fff, #ffdd9c70 44%, transparent 98%),
+    radial-gradient(circle, #fff 0 5%, #ffdc95b0 11%, #ffad5540 30%, transparent 62%);
+}
 
 .hilt {
   position: relative;
@@ -139,7 +153,11 @@ button[hidden] { display: none; }
   opacity: .6;
 }
 .is-on .indicator { opacity: 1; }
-.swing-button { position: absolute; right: max(9%, 8px); bottom: 11%; }
+.clash-button, .motion-button { position: absolute; bottom: 11%; }
+.clash-button { right: max(9%, 8px); }
+.motion-button { left: max(9%, 8px); color: #9eabba; }
+.motion-button[data-state="live"] circle { fill: #81e3bd; stroke: #81e3bd; }
+.motion-button:is([data-state="blocked"], [data-state="missing"]) circle { fill: #e8af70; stroke: #e8af70; }
 
 .controls { justify-content: center; }
 .palette { display: flex; justify-content: center; }

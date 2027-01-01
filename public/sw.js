@@ -1,17 +1,16 @@
-const CACHE = 'saber-v1';
+const CACHE = 'saber-v2';
 const ASSETS = [
-  './', './index.html', './saber.css', './saber.js', './manifest.webmanifest',
+  './', './index.html', './saber.css', './saber.js', './motion.js', './sound.js', './manifest.webmanifest',
   './icons/hilt.svg', './icons/saber.svg', './icons/apple-touch-icon.png',
   './icons/saber-192.png', './icons/saber-512.png',
-  './audio/ignite.mp3', './audio/hum.wav', './audio/swing-fast.mp3',
-  './audio/swing-heavy.mp3', './audio/retract.mp3',
+  './audio/motor.wav', './audio/strike.mp3',
 ];
 const urls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(
     ASSETS.map(path => new Request(new URL(path, self.registration.scope), { cache: 'reload' })),
-  )));
+  )).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {

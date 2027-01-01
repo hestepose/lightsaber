@@ -1,10 +1,16 @@
+import { createMotionReader } from './motion.js';
+import { preloadSound, setSound, soundClash, soundMovement } from './sound.js';
+
 const root = document.documentElement;
 const $ = id => document.getElementById(id);
 const saber = $('saber');
 const stage = document.querySelector('.stage');
 const power = $('power');
 const sound = $('sound');
-const swingButton = $('swing');
+const clashButton = $('clash');
+const motionButton = $('motion');
+const motionGuide = $('motion-guide');
+const spark = $('spark');
 const fullscreen = $('fullscreen');
 const install = $('install');
 const guide = $('install-guide');
@@ -20,100 +26,20 @@ function recall(key) {
 
 let active = false;
 let audible = recall('sound') !== 'off';
-let context;
-let mixer;
-let clips;
-let hum;
-let soundRevision = 0;
-const playing = new Set();
-
-const audioFiles = {
-  ignite: 'ignite.mp3',
-  hum: 'hum.wav',
-  fast: 'swing-fast.mp3',
-  heavy: 'swing-heavy.mp3',
-  retract: 'retract.mp3',
-};
-
-async function unlockAudio() {
-  try {
-    if (!context) {
-      const Audio = window.AudioContext || window.webkitAudioContext;
-      if (!Audio) return null;
-      context = new Audio();
-      mixer = context.createGain();
-      mixer.gain.value = .65;
-      mixer.connect(context.destination);
-    }
-    if (context.state !== 'running') await context.resume();
-    clips ??= Promise.all(Object.entries(audioFiles).map(async ([name, file]) => {
-      try {
-        const response = await fetch(new URL(`./audio/${file}`, import.meta.url));
-        if (!response.ok) throw new Error('Audio unavailable');
-        return [name, await context.decodeAudioData(await response.arrayBuffer())];
-      } catch {
-        return [name, null];
-      }
-    })).then(Object.fromEntries);
-    const pending = clips;
-    const buffers = await pending;
-    if (clips === pending && Object.values(buffers).some(buffer => !buffer)) clips = null;
-    return buffers;
-  } catch {
-    return null;
-  }
-}
-
-function play(buffer, { level = 1, loop = false, rate = 1 } = {}) {
-  if (!buffer || context.state !== 'running') return null;
-  const source = context.createBufferSource();
-  const gain = context.createGain();
-  source.buffer = buffer;
-  source.loop = loop;
-  source.playbackRate.value = rate;
-  gain.gain.value = level;
-  source.connect(gain);
-  gain.connect(mixer);
-  playing.add(source);
-  source.onended = () => {
-    playing.delete(source);
-    source.disconnect();
-    gain.disconnect();
-  };
-  source.start();
-  return { source, gain };
-}
-
-function stopAudio() {
-  soundRevision++;
-  hum = null;
-  for (const source of playing) source.stop();
-  playing.clear();
-}
-
-async function updateAudio(effect) {
-  stopAudio();
-  if (!audible || document.hidden) return;
-  const revision = soundRevision;
-  const buffers = await unlockAudio();
-  if (!buffers || revision !== soundRevision || document.hidden) return;
-  if (effect) play(buffers[effect], { level: .8 });
-  if (active) hum = play(buffers.hum, { level: .48, loop: true });
-}
 
 function setPower(next, effect) {
   active = next;
   saber.classList.toggle('is-on', active);
   power.setAttribute('aria-pressed', String(active));
-  swingButton.disabled = !active;
-  if (!active) resetSwing();
-  void updateAudio(effect);
+  clashButton.disabled = !active;
+  if (!active) resetMovement();
+  void setSound(active && audible && !document.hidden, effect);
 }
 
 power.addEventListener('click', () => {
   const ignite = !active;
   setPower(ignite, ignite ? 'ignite' : 'retract');
-  if (ignite) enableMotion();
+  if (ignite) void enableMotion();
 });
 
 function updateSoundButton() {
@@ -126,7 +52,7 @@ sound.addEventListener('click', () => {
   audible = !audible;
   remember('sound', audible ? 'on' : 'off');
   updateSoundButton();
-  void updateAudio();
+  void setSound(active && audible && !document.hidden);
 });
 
 function selectColor(selected) {
@@ -142,77 +68,141 @@ for (const swatch of swatches) {
   });
 }
 
-let motionState = 'idle';
-let speed = 0;
-let armed = true;
-let lastSwing = -Infinity;
+let reader = createMotionReader();
+let sensing = false;
+let requesting;
+let lastReading = -Infinity;
+let motionWatch;
+let manualUntil = -Infinity;
+let lastClash = -Infinity;
 let leanTimer;
 let gesture;
+let sparkAnimation;
 
-function resetSwing() {
+function resetMovement() {
   clearTimeout(leanTimer);
+  clearTimeout(motionWatch);
   saber.style.removeProperty('--lean');
-  speed = 0;
-  armed = true;
-  lastSwing = -Infinity;
+  saber.style.removeProperty('--gesture');
+  sparkAnimation?.cancel();
+  reader = createMotionReader();
+  manualUntil = -Infinity;
+  lastClash = -Infinity;
   gesture = null;
 }
 
-function enableMotion() {
-  const Motion = window.DeviceMotionEvent;
-  if (motionState !== 'idle' || !Motion) return;
-  const listen = () => {
-    motionState = 'enabled';
-    window.addEventListener('devicemotion', onMotion);
-  };
-  if (typeof Motion.requestPermission !== 'function') {
-    listen();
-    return;
-  }
-  motionState = 'pending';
-  try {
-    Motion.requestPermission().then(result => {
-      if (result === 'granted') listen();
-      else motionState = 'unavailable';
-    }).catch(() => { motionState = 'idle'; });
-  } catch {
-    motionState = 'idle';
+const motionLabels = {
+  idle: 'Motion controls',
+  waiting: 'Waiting for motion data',
+  live: 'Motion connected',
+  blocked: 'Motion blocked',
+  missing: 'No motion data',
+};
+function motionStatus(state) {
+  motionButton.dataset.state = state;
+  motionButton.title = motionLabels[state];
+  motionButton.setAttribute('aria-label', motionLabels[state]);
+}
+
+function watchMotion() {
+  clearTimeout(motionWatch);
+  motionStatus(performance.now() - lastReading < 1400 ? 'live' : 'waiting');
+  motionWatch = setTimeout(function check() {
+    if (performance.now() - lastReading >= 1400) {
+      motionStatus('missing');
+      saber.style.removeProperty('--lean');
+    }
+    if (active) motionWatch = setTimeout(check, 1500);
+  }, 1500);
+}
+
+async function enableMotion() {
+  if (requesting) return requesting;
+  if (!sensing) {
+    const Motion = window.DeviceMotionEvent;
+    const Orientation = window.DeviceOrientationEvent;
+    if (!isSecureContext || (!Motion && !Orientation)) {
+      motionStatus('missing');
+      return;
+    }
+    const api = typeof Motion?.requestPermission === 'function' ? Motion
+      : typeof Orientation?.requestPermission === 'function' ? Orientation : null;
+    if (api) {
+      requesting = (async () => {
+        try {
+          if (await api.requestPermission() !== 'granted') {
+            motionStatus('blocked');
+            return;
+          }
+          connectMotion();
+        } catch {
+          motionStatus('blocked');
+        }
+      })();
+      await requesting;
+      requesting = null;
+      return;
+    }
+    connectMotion();
+  } else {
+    watchMotion();
   }
 }
 
-function onMotion({ rotationRate, acceleration }) {
-  if (!active || document.hidden) return;
-  const rotation = [rotationRate?.alpha, rotationRate?.beta, rotationRate?.gamma];
-  const linear = [acceleration?.x, acceleration?.y, acceleration?.z];
-  const magnitude = rotation.some(Number.isFinite)
-    ? Math.hypot(...rotation.map(value => Number.isFinite(value) ? value : 0))
-    : Math.hypot(...linear.map(value => Number.isFinite(value) ? value : 0)) * 18;
-  speed += (magnitude - speed) * .45;
-  if (hum && context.state === 'running') {
-    hum.source.playbackRate.setTargetAtTime(1 + Math.min(speed / 800, .23), context.currentTime, .045);
-  }
-  if (speed < 68) armed = true;
-  if (speed > 140 && armed && triggerSwing(speed, Math.sign(rotation[2] || linear[0] || 1))) {
-    armed = false;
-  }
+function connectMotion() {
+  sensing = true;
+  window.addEventListener('devicemotion', event => acceptMotion(reader.motion(event, performance.now())));
+  window.addEventListener('deviceorientation', event => acceptMotion(reader.orientation(event, performance.now())));
+  watchMotion();
 }
+
+function acceptMotion(sample) {
+  if (!sample || document.hidden) return;
+  lastReading = performance.now();
+  if (motionButton.dataset.state !== 'live') motionStatus('live');
+  if (!active) return;
+  if (sample.tilt != null) saber.style.setProperty('--lean', `${sample.tilt.toFixed(1)}deg`);
+  if (sample.speed != null && lastReading >= manualUntil) soundMovement(sample.speed, .095);
+  if (sample.hit) triggerClash();
+}
+
+motionButton.addEventListener('click', async () => {
+  await enableMotion();
+  const state = motionButton.dataset.state;
+  $('motion-steps').textContent = state === 'live' ? 'Motion is connected. Swing or swipe.'
+    : state === 'blocked' ? 'Allow motion access in your browser’s site settings, then reload. You can still swipe to swing.'
+      : 'No sensor data yet. Open this page directly in your browser. You can still swipe to swing.';
+  if (!motionGuide.open) motionGuide.showModal();
+});
 
 function triggerSwing(strength, direction) {
-  const now = performance.now();
-  if (!active || document.hidden || now - lastSwing < 180) return false;
-  lastSwing = now;
+  if (!active || document.hidden) return;
+  manualUntil = performance.now() + 210;
   clearTimeout(leanTimer);
-  const angle = Math.min(20, 9 + strength / 24);
-  saber.style.setProperty('--lean', `${direction * angle}deg`);
-  leanTimer = setTimeout(() => saber.style.removeProperty('--lean'), 145);
-  const revision = soundRevision;
-  if (audible && clips) {
-    void clips.then(buffers => {
-      if (revision !== soundRevision || !active || !audible || document.hidden) return;
-      play(strength >= 270 ? buffers.heavy : buffers.fast, { level: .68 });
-    });
+  const angle = Math.min(22, 9 + strength / 24);
+  saber.style.setProperty('--gesture', `${direction * angle}deg`);
+  leanTimer = setTimeout(() => saber.style.removeProperty('--gesture'), 145);
+  soundMovement(strength, .10);
+}
+
+function triggerClash() {
+  const now = performance.now();
+  if (!active || document.hidden || now - lastClash < 380) return;
+  lastClash = now;
+  manualUntil = now + 150;
+  sparkAnimation?.cancel();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  sparkAnimation = spark.animate([
+    { opacity: .94, transform: 'scale(.7)' },
+    { opacity: 0, transform: reduced ? 'scale(.7)' : 'scale(1.6)' },
+  ], { duration: 180, easing: 'ease-out' });
+  if (!reduced) {
+    saber.style.setProperty('--gesture', '6deg');
+    clearTimeout(leanTimer);
+    leanTimer = setTimeout(() => saber.style.removeProperty('--gesture'), 90);
   }
-  return true;
+  navigator.vibrate?.(20);
+  void soundClash();
 }
 
 stage.addEventListener('pointerdown', event => {
@@ -231,16 +221,22 @@ stage.addEventListener('pointermove', event => {
   gesture = null;
 });
 
-for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+stage.addEventListener('pointerup', event => {
+  if (gesture?.id !== event.pointerId) return;
+  if (performance.now() - gesture.time < 340
+    && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 20) triggerClash();
+  gesture = null;
+});
+for (const eventName of ['pointercancel', 'lostpointercapture']) {
   stage.addEventListener(eventName, event => {
     if (gesture?.id === event.pointerId) gesture = null;
   });
 }
-swingButton.addEventListener('click', () => triggerSwing(220, 1));
+clashButton.addEventListener('click', triggerClash);
 
 function rest() {
   if (active) setPower(false);
-  else stopAudio();
+  else void setSound(false);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) rest(); });
 window.addEventListener('pagehide', rest);
@@ -308,3 +304,4 @@ updateDisplayControls();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* Online play is still available. */ });
 }
+if (audible) void preloadSound();

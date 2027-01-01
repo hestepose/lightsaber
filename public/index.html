@@ -32,14 +32,17 @@
       <main class="stage" aria-label="Saber simulator">
         <div class="reticle" aria-hidden="true"></div>
         <div class="saber" id="saber">
-          <div class="blade" aria-hidden="true"></div>
+          <div class="blade" aria-hidden="true"><span id="spark" class="spark"></span></div>
           <button class="hilt" id="power" type="button" aria-label="Saber power" aria-pressed="false" title="Tap to ignite or retract">
             <img src="./icons/hilt.svg" alt="" draggable="false" width="80" height="224">
             <span class="indicator" aria-hidden="true"></span>
           </button>
         </div>
-        <button class="icon-button swing-button" id="swing" type="button" aria-label="Swing saber" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 15 8-8m-7 0h7v7M5 11v8h8"/></svg>
+        <button class="icon-button motion-button" id="motion" type="button" aria-label="Motion controls" data-state="idle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6a8 8 0 0 0 0 12M17 6a8 8 0 0 1 0 12M10 9a4 4 0 0 0 0 6m4-6a4 4 0 0 1 0 6"/><circle cx="12" cy="12" r="1"/></svg>
+        </button>
+        <button class="icon-button clash-button" id="clash" type="button" aria-label="Clash" title="Clash" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 6.2L20 7l-3.6 5 4.6 2.4-6.4.8L12 21l-1.8-5.8L4 17l3.6-5L3 9.6l6.4-.8z"/></svg>
         </button>
       </main>
       <footer class="controls">
@@ -61,6 +64,13 @@
       <form method="dialog">
         <h2 id="install-title">Add to Home Screen</h2>
         <p id="install-steps"></p>
+        <button type="submit" autofocus>Done</button>
+      </form>
+    </dialog>
+    <dialog id="motion-guide" aria-labelledby="motion-title">
+      <form method="dialog">
+        <h2 id="motion-title">Motion</h2>
+        <p id="motion-steps"></p>
         <button type="submit" autofocus>Done</button>
       </form>
     </dialog>

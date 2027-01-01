@@ -1,0 +1,11 @@
+Sources for the in-app sound:
+
+- ElectricMotor.wav, recorded by derjuli, CC0 1.0:
+  https://freesound.org/people/derjuli/sounds/824119/
+  Edited into a mono, equalized, crossfaded loop for public/audio/motor.wav.
+- Metal clang, recorded by freemaster2, CC0 1.0:
+  https://freesound.org/people/freemaster2/sounds/402384/
+  Shortened and equalized for public/audio/strike.mp3.
+
+Both cuts use the publisher's public high-quality previews.
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
