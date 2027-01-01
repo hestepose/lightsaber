@@ -1,12 +1,13 @@
-const CACHE = 'saber-v20';
+const CACHE = 'saber-v21';
 const fontFiles = ['hum.wav', 'swing-low.wav', 'swing-high.wav', 'ignite.mp3', 'retract.mp3',
   'clash-1.mp3', 'clash-2.mp3', 'clash-3.mp3', 'CREDITS.txt', 'LICENSE.txt'];
 const ASSETS = [
-  './', './index.html', './saber.css', './saber.css?v=20', './saber.js', './motion.js', './sound.js', './manifest.webmanifest',
-  './effects.js', './wake.js', './torch.js',
+  './', './index.html', './saber.css', './saber.css?v=21', './saber.js', './saber.js?v=21',
+  './motion.js', './sound.js', './manifest.webmanifest',
+  './effects.js', './plasma.js', './wake.js', './torch.js',
   './icons/hilt-classic.svg', './icons/hilt-curved.svg', './icons/hilt-guard.svg',
   './icons/hilt-thin-neck.svg', './icons/hilt-scavenger.svg', './icons/hilt-sentinel.svg',
-  './icons/saber.svg', './icons/apple-touch-icon.png', './icons/saber-192.png', './icons/saber-512.png',
+  './icons/launch-saber.svg', './icons/launch-saber-180.png', './icons/launch-saber-192.png', './icons/launch-saber-512.png',
   ...['coda', 'teensy'].flatMap(font => fontFiles.map(file => `./audio/${font}/${file}`)),
 ];
 const urls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));

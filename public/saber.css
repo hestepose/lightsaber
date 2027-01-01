@@ -170,7 +170,7 @@ button[hidden] { display: none; }
   position: relative;
   z-index: 1;
   border-radius: 55% 55% 28% 28% / var(--tip, 20px) var(--tip, 20px) 4px 4px;
-  background: linear-gradient(90deg, var(--edge), #fff 34% 66%, var(--edge));
+  background: linear-gradient(90deg, var(--edge), #fff 28% 72%, var(--edge));
   box-shadow: 0 0 3px 1px var(--edge), 0 0 9px 2px var(--blade), 0 0 22px 3px var(--bloom), 0 0 48px 8px var(--bloom);
 }
 
@@ -182,7 +182,7 @@ button[hidden] { display: none; }
 }
 
 .blade {
-  width: clamp(8px, 2.6vw, 15px);
+  width: clamp(12px, 4vw, 22px);
   flex: 1;
   min-height: 0;
   margin-bottom: -5px;
@@ -190,9 +190,16 @@ button[hidden] { display: none; }
 .has-web-splash .blade {
   animation: startup-blade var(--startup-fade) ease-in var(--startup-hold) backwards;
 }
+.has-launch-blade .blade {
+  animation: launch-retract 360ms ease-in;
+}
 @keyframes startup-blade {
   from { opacity: 1; transform: scaleY(1); }
   to { opacity: 0; transform: scaleY(1); }
+}
+@keyframes launch-retract {
+  from { opacity: 1; transform: scaleY(1); }
+  to { opacity: 0; transform: scaleY(0); }
 }
 .saber.is-on :is(.blade, .quillon) { transform: scaleY(1); opacity: 1; transition: transform 320ms ease-out, opacity 120ms ease-out; }
 
@@ -202,20 +209,22 @@ button[hidden] { display: none; }
 .is-cracked :is(.blade, .quillon)::after {
   content: "";
   position: absolute;
-  inset: 0 -70%;
+  inset: 0 -42%;
   pointer-events: none;
-  background: linear-gradient(90deg, var(--blade) 7%, var(--edge) 39%, #fff 48% 53%, var(--edge) 67%, var(--blade) 94%);
+  background: linear-gradient(90deg, var(--blade), var(--edge) 27%, transparent 37% 63%, var(--edge) 73%, var(--blade));
   clip-path: polygon(51% 0, 66% 6%, 58% 12%, 88% 20%, 63% 25%, 74% 31%, 61% 42%, 90% 51%, 70% 57%, 78% 69%, 62% 76%, 95% 87%, 68% 95%, 58% 100%, 34% 100%, 24% 92%, 38% 82%, 7% 72%, 36% 67%, 19% 56%, 37% 46%, 18% 37%, 35% 29%, 11% 21%, 35% 15%, 30% 8%);
 }
-.is-cracked.is-on :is(.blade, .quillon)::after {
-  animation: cracked-edge 620ms ease-in-out infinite alternate;
+.plasma {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 50%;
+  width: calc(100% + 32px);
+  height: 100%;
+  translate: -50% 0;
+  pointer-events: none;
 }
-@keyframes cracked-edge {
-  0% { transform: scaleX(.76) skewX(.4deg); }
-  43% { transform: scaleX(1.05) skewX(-.2deg); }
-  67% { transform: scaleX(.9) skewX(.3deg); }
-  100% { transform: scaleX(1.18) skewX(-.45deg); }
-}
+.is-cracked.is-on .plasma { display: block; }
 
 .blade::before {
   content: "";
@@ -282,13 +291,13 @@ button[hidden] { display: none; }
   display: none;
   position: absolute;
   bottom: 85.3%;
-  width: 11%;
+  width: max(4px, 16%);
   height: 28%;
   pointer-events: none;
 }
 [data-hilt="guard"] .quillon { display: block; }
-.quillon-left { left: 3%; rotate: -72deg; }
-.quillon-right { right: 3%; rotate: 72deg; }
+.quillon-left { left: 8.5%; translate: -50% 0; rotate: -72deg; }
+.quillon-right { right: 8.5%; translate: 50% 0; rotate: 72deg; }
 .indicator {
   position: absolute;
   top: 29%;
@@ -523,5 +532,5 @@ button[hidden] { display: none; }
   .saber { transform: none; }
   .light-field { transition: none; }
   .palette button::before { transition: none; }
-  .is-cracked.is-on :is(.blade, .quillon)::after { animation: none; }
+  .is-cracked.is-on .plasma { display: none; }
 }

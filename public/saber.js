@@ -1,5 +1,6 @@
 import { createEffects } from './effects.js';
 import { createFlickDetector, createMotionReader } from './motion.js';
+import { createPlasma } from './plasma.js';
 import { preloadSound, prepareSound, setSound, soundClash, soundMovement } from './sound.js';
 import { createTorch } from './torch.js';
 import { createScreenLock } from './wake.js';
@@ -108,6 +109,7 @@ torchButton.addEventListener('click', () => {
 });
 
 const reducedEffects = matchMedia('(prefers-reduced-motion: reduce)');
+const plasma = createPlasma(saber, reducedEffects);
 let glowAnimation;
 let lastGlow = -Infinity;
 screenLight.checked = recall('screen-light') !== 'off';
@@ -139,10 +141,12 @@ function pulseLight(kind, strength = 0) {
 }
 
 function setPower(next, effect) {
+  root.classList.remove('has-launch-blade');
   active = next;
   flick.reset();
   if (!active) flickCooldown = performance.now() + 650;
   saber.classList.toggle('is-on', active);
+  plasma.setActive(active && crackedKyber.checked);
   power.setAttribute('aria-pressed', String(active));
   clashButton.disabled = !active;
   if (!active) {
@@ -267,6 +271,7 @@ crackedKyber.checked = recall('cracked-kyber') === 'on';
 saber.classList.toggle('is-cracked', crackedKyber.checked);
 crackedKyber.addEventListener('change', () => {
   saber.classList.toggle('is-cracked', crackedKyber.checked);
+  plasma.setActive(active && crackedKyber.checked);
   remember('cracked-kyber', crackedKyber.checked ? 'on' : 'off');
 });
 
