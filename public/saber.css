@@ -32,40 +32,9 @@ button[hidden] { display: none; }
   user-select: none;
 }
 
-.startup {
-  position: fixed;
-  z-index: 2;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(ellipse at 50% 43%, #1b3048, #0c141f 51%, #080c12 80%);
-  animation: startup-out 0s var(--startup-end) both;
-}
-.startup-mark {
-  text-align: center;
-  animation: startup-fade var(--startup-fade) ease-in var(--startup-hold) both;
-}
-.startup-saber {
-  --blade: #63aaff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: clamp(140px, 65vmin, 310px);
-}
-.startup-saber img {
-  width: auto;
-  height: 26%;
-  filter: drop-shadow(2px 7px 8px #05080dbb);
-}
-.startup-mark p {
-  margin: 1.65rem 0 0;
-  font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: .22em;
-}
 @keyframes startup-fade { from { opacity: 1; } to { opacity: 0; } }
-@keyframes startup-out { from { visibility: visible; } to { visibility: hidden; } }
-@keyframes app-ready { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes startup-blade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes app-ready { from { visibility: hidden; } }
 
 .app {
   position: relative;
@@ -75,7 +44,19 @@ button[hidden] { display: none; }
   grid-template-rows: auto minmax(0, 1fr) auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background: radial-gradient(ellipse at 50% 53%, #1b2732, #0e151e 53%, #090d13 90%);
-  animation: app-ready 0s var(--startup-end) both;
+}
+
+.app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 43%, #1b3048, #0c141f 51%, #080c12 80%);
+  animation: startup-fade var(--startup-fade) ease-in var(--startup-hold) both;
+}
+
+.toolbar > button, .reticle, .hilt, .clash-button, .controls {
+  animation: app-ready 0s var(--startup-end) backwards;
 }
 
 .lighting { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -180,7 +161,7 @@ button[hidden] { display: none; }
   pointer-events: none;
 }
 
-.blade, .quillon, .startup-blade {
+.blade, .quillon {
   --edge: color-mix(in srgb, var(--blade) 77%, white);
   --bloom: color-mix(in srgb, var(--blade) 60%, transparent);
   position: relative;
@@ -197,13 +178,17 @@ button[hidden] { display: none; }
   transition: transform 230ms ease-in, opacity 230ms ease-in;
 }
 
-.blade, .startup-blade {
+.blade {
   width: clamp(8px, 2.6vw, 15px);
   flex: 1;
   min-height: 0;
   margin-bottom: -5px;
+  animation: startup-blade var(--startup-fade) ease-in var(--startup-hold) backwards;
 }
-.startup-blade { width: 7px; --tip: 12px; }
+@keyframes startup-blade {
+  from { opacity: 1; transform: scaleY(1); }
+  to { opacity: 0; transform: scaleY(1); }
+}
 .saber.is-on :is(.blade, .quillon) { transform: scaleY(1); opacity: 1; transition: transform 320ms ease-out, opacity 120ms ease-out; }
 
 .is-cracked :is(.blade, .quillon) {
@@ -227,7 +212,7 @@ button[hidden] { display: none; }
   100% { transform: scaleX(1.18) skewX(-.45deg); }
 }
 
-.blade::before, .startup-blade::before {
+.blade::before {
   content: "";
   position: absolute;
   left: 50%;
@@ -271,6 +256,8 @@ button[hidden] { display: none; }
 .hilt::before { content: ""; position: absolute; inset: 0 -14px; }
 .hilt img {
   display: block;
+  visibility: visible;
+  pointer-events: none;
   height: 100%;
   width: 100%;
   object-fit: contain;

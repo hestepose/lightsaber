@@ -6,21 +6,12 @@
     <meta name="theme-color" content="#0b1015">
     <title>Lightsaber Sim</title>
     <link rel="manifest" href="./manifest.webmanifest">
-    <link rel="icon" href="./icons/kyber.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="./icons/kyber-180.png">
-    <link rel="stylesheet" href="./saber.css?v=18">
+    <link rel="icon" href="./icons/saber.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="./saber.css?v=19">
     <script type="module" src="./saber.js"></script>
   </head>
   <body>
-    <div class="startup" aria-hidden="true">
-      <div class="startup-mark">
-        <div class="startup-saber">
-          <div class="startup-blade"></div>
-          <img src="./icons/hilt-classic.svg" alt="" width="80" height="224" fetchpriority="high">
-        </div>
-        <p>Lightsaber Sim</p>
-      </div>
-    </div>
     <div class="app">
       <div class="lighting" aria-hidden="true">
         <div class="light-field"></div>
@@ -53,7 +44,7 @@
           <button class="hilt" id="power" type="button" aria-label="Saber power" aria-pressed="false" title="Tap to ignite or retract">
             <span class="quillon quillon-left" aria-hidden="true"></span>
             <span class="quillon quillon-right" aria-hidden="true"></span>
-            <img id="hilt-art" src="./icons/hilt-classic.svg" alt="" draggable="false" width="80" height="224">
+            <img id="hilt-art" src="./icons/hilt-classic.svg" alt="" draggable="false" width="80" height="224" fetchpriority="high">
             <span class="indicator" aria-hidden="true"></span>
             <span class="ignition-hint" id="ignition-hint" aria-hidden="true">Tap to ignite</span>
           </button>
