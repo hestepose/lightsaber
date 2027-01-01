@@ -1,5 +1,5 @@
 import { createEffects } from './effects.js';
-import { createFlickDetector, createMotionReader } from './motion.js';
+import { createFlickDetector, createMotionReader } from './motion.js?v=22';
 import { createPlasma } from './plasma.js';
 import { preloadSound, prepareSound, setSound, soundClash, soundMovement } from './sound.js';
 import { createTorch } from './torch.js';
