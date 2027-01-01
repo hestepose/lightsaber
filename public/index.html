@@ -8,7 +8,7 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icons/kyber.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icons/kyber-180.png">
-    <link rel="stylesheet" href="./saber.css">
+    <link rel="stylesheet" href="./saber.css?v=14">
     <script type="module" src="./saber.js"></script>
   </head>
   <body>
@@ -129,8 +129,12 @@
         <header class="sheet-header"><h2 id="motion-title">Settings</h2><button type="submit" autofocus>Done</button></header>
         <section class="panel" aria-labelledby="motion-label">
           <h3 id="motion-label">Motion</h3>
+          <div class="motion-connection">
+            <button id="enable-motion" type="button" aria-describedby="motion-steps">Enable motion</button>
+            <p id="motion-steps" class="option-description" role="status"></p>
+          </div>
           <div class="diagnostics">
-            <span>Input</span><output id="motion-source">—</output>
+            <span>Input</span><output id="motion-source" aria-label="Motion input">—</output>
             <label for="motion-strength">Swing strength</label><meter id="motion-strength" min="0" max="500" value="0"></meter>
             <label for="sensitivity">Sensitivity</label>
             <select id="sensitivity">
@@ -141,9 +145,7 @@
             <label for="flick-ignite">Flick to ignite</label>
             <input id="flick-ignite" type="checkbox" aria-describedby="flick-description">
           </div>
-          <p id="flick-description" class="option-description">With the blade off, hold still briefly, then flick your wrist. Tap Enable motion after reopening if needed.</p>
-          <p id="motion-steps"></p>
-          <button id="enable-motion" type="button">Enable motion</button>
+          <p id="flick-description" class="option-description">With the blade off, make a quick wrist snap and let it come to a stop.</p>
         </section>
         <section class="panel" aria-labelledby="feedback-label">
           <h3 id="feedback-label">Feedback</h3>
@@ -159,7 +161,7 @@
           </div>
           <div class="torch-controls" id="torch-controls" hidden>
             <button id="torch" type="button" aria-describedby="torch-status" aria-pressed="false" disabled>Rear LED</button>
-            <p id="torch-status" role="status">Ignite the blade to use the rear LED.</p>
+            <p id="torch-status" class="option-description" role="status">Ignite the blade to use the rear LED.</p>
           </div>
           <button id="install" type="button">Install app</button>
         </section>

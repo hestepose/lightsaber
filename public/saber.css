@@ -50,11 +50,11 @@ button[hidden] { display: none; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  height: clamp(115px, 52vmin, 275px);
+  height: clamp(140px, 65vmin, 310px);
 }
 .startup-saber img {
   width: auto;
-  height: 42%;
+  height: 26%;
   filter: drop-shadow(2px 7px 8px #05080dbb);
 }
 .startup-mark p {
@@ -391,6 +391,7 @@ button[hidden] { display: none; }
   max-height: 86vh;
   max-height: 86dvh;
   overscroll-behavior: contain;
+  scroll-padding-block: 4.75rem 1rem;
   color: inherit;
   background: #101820;
   border: 1px solid var(--trim);
@@ -398,6 +399,7 @@ button[hidden] { display: none; }
   border-radius: 14px 14px 0 0;
   padding: 0 1rem max(1rem, env(safe-area-inset-bottom));
 }
+#motion-guide { height: min(86vh, 38rem); height: min(86dvh, 38rem); }
 .sheet::backdrop { background: #03060a90; }
 .sheet-header {
   position: sticky;
@@ -419,12 +421,18 @@ button[hidden] { display: none; }
 .panel + .panel { margin-top: .6rem; }
 .panel h3 { color: var(--accent); margin: 0 0 .65rem; }
 .panel .option-description { margin: .2rem 0 0; }
+.motion-connection { margin-bottom: .75rem; padding-bottom: .65rem; border-bottom: 1px solid var(--trim); }
+#enable-motion, #torch, #install { width: 100%; }
+#enable-motion[aria-disabled="true"] { color: var(--muted); cursor: default; }
+#enable-motion[data-state="live"] { border-color: #81e3bd; color: #a3edce; }
+#motion-steps, #torch-status { min-height: 3em; }
 .hilts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .hilts button { padding: .55rem .15rem; font-size: .78rem; }
 .hilts img { display: block; height: 4.5rem; margin: 0 auto .4rem; }
 .hilts button[aria-pressed="true"] { border-color: var(--accent); background: #2d2925; }
 .diagnostics { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem 1rem; align-items: center; font-size: .9rem; }
 .diagnostics :is(output, input) { justify-self: end; }
+.diagnostics output { text-align: end; font-size: .82rem; color: var(--muted); }
 .diagnostics input { width: 1.4rem; height: 1.4rem; margin: .6rem .25rem; accent-color: var(--accent); }
 .diagnostics label:has(+ input) { display: flex; align-items: center; align-self: stretch; cursor: pointer; }
 .diagnostics meter { width: 5.5rem; }

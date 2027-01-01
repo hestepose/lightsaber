@@ -92,12 +92,12 @@ const torch = createTorch(media, state => {
   torchButton.setAttribute('aria-pressed', String(state === 'on'));
   torchButton.textContent = state === 'pending' ? 'Cancel LED request' : 'Rear LED';
   $('torch-status').textContent = {
-    off: active ? 'Uses camera permission to light the LED. No video is shown, saved, or sent.'
+    off: active ? 'Needs camera permission. No video is recorded or shared.'
       : 'Ignite the blade to use the rear LED.',
     pending: 'Waiting for rear camera access.',
     on: 'On until you retract the blade or leave the app.',
     blocked: 'Camera access was not granted.',
-    unavailable: 'This camera or browser does not expose LED control.',
+    unavailable: 'LED control is unavailable on this device.',
     interrupted: 'The rear LED could not stay on.',
   }[state];
 });
@@ -323,16 +323,17 @@ function resetMovement() {
   refreshDiagnostics();
 }
 
-const motionLabels = {
-  idle: 'Motion controls',
-  waiting: 'Waiting for motion data',
-  live: 'Motion connected',
-  blocked: 'Motion blocked',
-  missing: 'No motion data',
+const motionStates = {
+  idle: ['Enable motion', 'Use your phone’s sensors for swing feedback.'],
+  requesting: ['Requesting access', 'Allow access in the browser prompt.'],
+  waiting: ['Waiting for sensors', 'Move your phone to check the connection.'],
+  live: ['Motion enabled', 'The blade stays fixed as you swing the phone.'],
+  blocked: ['Retry motion', 'Check motion permission in your browser settings.'],
+  missing: ['Retry motion', 'No sensor data. You can still swipe to swing.'],
 };
 function motionStatus(state) {
   motionButton.dataset.state = state;
-  motionButton.title = `Settings: ${motionLabels[state]}`;
+  motionButton.title = `Settings: ${motionStates[state][0]}`;
   updateIgnitionHint();
   refreshDiagnostics();
 }
@@ -340,19 +341,17 @@ function motionStatus(state) {
 function refreshDiagnostics() {
   if (!motionGuide.open) return;
   const state = motionButton.dataset.state;
-  enableMotionButton.hidden = sensing || state === 'waiting';
+  const [action, instructions] = motionStates[state];
+  if (enableMotionButton.dataset.state !== state) {
+    enableMotionButton.dataset.state = state;
+    enableMotionButton.textContent = action;
+    enableMotionButton.setAttribute('aria-disabled', String(['requesting', 'waiting', 'live'].includes(state)));
+  }
   const names = { gyro: 'Gyroscope', orientation: 'Orientation', accelerometer: 'Accelerometer', touch: 'Touch' };
   const source = active && latestSource === 'touch' ? names.touch
     : state === 'live' ? (names[latestSource] ?? '—') : '—';
   if ($('motion-source').value !== source) $('motion-source').value = source;
   $('motion-strength').value = state === 'live' || latestSource === 'touch' ? latestSpeed : 0;
-  const instructions = {
-    live: 'Swing the phone for feedback. The blade stays fixed to the screen. Swipe to swing on-screen.',
-    blocked: 'Allow motion access in your browser’s site settings, then reload. Swipe still works.',
-    idle: 'Enable motion to swing with your phone, or swipe on the blade.',
-    waiting: 'Waiting for motion data. Try moving your phone.',
-    missing: 'No sensor data yet. Try opening the page directly in your browser. Swipe still works.',
-  }[state];
   if ($('motion-steps').textContent !== instructions) $('motion-steps').textContent = instructions;
 }
 
@@ -380,6 +379,7 @@ async function enableMotion() {
     const api = typeof Motion?.requestPermission === 'function' ? Motion
       : typeof Orientation?.requestPermission === 'function' ? Orientation : null;
     if (api) {
+      motionStatus('requesting');
       requesting = (async () => {
         try {
           if (await api.requestPermission() !== 'granted') {
@@ -446,7 +446,9 @@ motionButton.addEventListener('click', () => {
   motionGuide.showModal();
   refreshDiagnostics();
 });
-enableMotionButton.addEventListener('click', armFlick);
+enableMotionButton.addEventListener('click', () => {
+  if (enableMotionButton.getAttribute('aria-disabled') !== 'true') armFlick();
+});
 for (const dialog of [motionGuide, armory, guide]) dialog.addEventListener('close', () => flick.reset());
 
 function triggerSwing(strength, gestureDirection) {
@@ -529,7 +531,8 @@ let installed = false;
 
 function updateDisplayControls() {
   const appMode = standalone.matches || navigator.standalone === true || installed;
-  install.hidden = appMode;
+  install.disabled = appMode;
+  install.textContent = appMode ? 'App installed' : 'Install app';
   fullscreen.hidden = Boolean(appMode && !supportsFullscreen());
   root.classList.toggle('is-fullscreen', Boolean(fullscreenElement()));
   const label = fullscreenElement() ? 'Exit fullscreen' : supportsFullscreen() ? 'Enter fullscreen' : 'Fullscreen options';

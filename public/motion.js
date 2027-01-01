@@ -16,36 +16,56 @@ function quaternion(pose) {
 }
 
 export function createFlickDetector() {
-  let lastSample = -Infinity;
-  let quietSince = Infinity;
-  let onset = Infinity;
+  let lastSample;
+  let previous = 0;
+  let ready = false;
+  let burst;
 
   function reset() {
-    lastSample = -Infinity;
-    quietSince = onset = Infinity;
+    lastSample = undefined;
+    previous = 0;
+    ready = false;
+    burst = undefined;
   }
 
   return {
     reset,
-    sample({ speed, source }, now) {
-      if (!Number.isFinite(speed)) return false;
-      if (now - lastSample > 160) reset();
+    sample({ turn, impulse }, now) {
+      if (!Number.isFinite(turn) && !Number.isFinite(impulse)) return false;
+      const rotation = turn ?? 0;
+      const acceleration = impulse ?? 0;
+      // Corroborating acceleration helps a smaller wrist turn, but cannot replace it when rotation is available.
+      const boost = rotation >= 85 ? clamp((acceleration - 2) / 9, 0, .35) : 0;
+      const intensity = Math.min(2.4, turn == null ? acceleration / 11.5 : rotation / 220 + boost);
+      const elapsed = now - (lastSample ?? now);
+      if (elapsed > 125 || elapsed < 0) reset();
+      const dt = lastSample == null ? 0 : Math.min(40, elapsed);
+      const before = previous;
       lastSample = now;
-      if (speed <= 35) {
-        if (onset !== Infinity) quietSince = Infinity;
-        quietSince = Math.min(quietSince, now);
-        onset = Infinity;
-        return false;
+      previous = intensity;
+      if (!burst && ready && intensity >= .42) {
+        burst = { start: now, peak: intensity, peakAt: now, area: 0, samples: 0 };
+        ready = false;
       }
-      if (now - quietSince < 260) {
-        quietSince = Infinity;
-        return false;
+      if (burst) {
+        if (intensity > burst.peak) {
+          burst.peak = intensity;
+          burst.peakAt = now;
+        }
+        if (intensity >= .52 && dt > 0) burst.samples++;
+        burst.area += (before + intensity) * dt / 2;
+        const braking = intensity <= burst.peak * .58;
+        const quickRise = burst.peakAt - burst.start <= 115;
+        if (now - burst.start <= 200 && quickRise && burst.samples >= 2
+          && ((braking && burst.peak >= .94 && burst.area >= 48)
+            || (burst.peak >= 1.32 && burst.area >= 65))) {
+          reset();
+          return true;
+        }
+        if (intensity < .42 || now - burst.start > 200) burst = undefined;
       }
-      onset = Math.min(onset, now);
-      const threshold = source === 'accelerometer' ? 305 : 330;
-      if (now - onset > 120 || speed < threshold) return false;
-      reset();
-      return true;
+      if (intensity < .42) ready = true;
+      return false;
     },
   };
 }
@@ -60,6 +80,8 @@ export function createMotionReader() {
   let peak = 0;
   let linearSpeed = 0;
   let lastLinear = -Infinity;
+  let latestImpulse = 0;
+  let lastAcceleration = -Infinity;
 
   function rotation(now, rate, direction, source) {
     const hit = now - lastImpact < 105 && now - lastFast < 240
@@ -71,7 +93,8 @@ export function createMotionReader() {
       peak = Math.max(peak, rate);
     }
     const swing = !hit && now - lastLinear < 100 ? Math.max(rate, linearSpeed) : rate;
-    return { speed: Math.min(swing, 500), direction, hit, source };
+    const impulse = now - lastAcceleration < 65 ? latestImpulse : undefined;
+    return { speed: Math.min(swing, 500), direction, hit, source, turn: rate, impulse };
   }
 
   function swingSpeed(impulse) {
@@ -98,6 +121,10 @@ export function createMotionReader() {
         linearSpeed = swingSpeed(impulse);
         lastLinear = now;
       }
+      if (linear || withGravity) {
+        latestImpulse = impulse;
+        lastAcceleration = now;
+      }
       if (impulse > 8.5) lastImpact = now;
 
       const rate = spin ? Math.hypot(...spin) : 0;
@@ -107,7 +134,7 @@ export function createMotionReader() {
         return rotation(now, rate, Math.sign(dominant), 'gyro');
       }
       if (now - lastPose < 150) return null;
-      return { speed: swingSpeed(impulse), direction: 0, source: 'accelerometer' };
+      return { speed: swingSpeed(impulse), direction: 0, source: 'accelerometer', impulse: linear || withGravity ? impulse : undefined };
     },
     orientation({ alpha, beta, gamma }, now) {
       const pose = components(alpha, beta, gamma);

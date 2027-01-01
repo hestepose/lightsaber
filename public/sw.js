@@ -1,8 +1,8 @@
-const CACHE = 'saber-v12';
+const CACHE = 'saber-v15';
 const fontFiles = ['hum.wav', 'swing-low.wav', 'swing-high.wav', 'ignite.mp3', 'retract.mp3',
   'clash-1.mp3', 'clash-2.mp3', 'clash-3.mp3', 'CREDITS.txt', 'LICENSE.txt'];
 const ASSETS = [
-  './', './index.html', './saber.css', './saber.js', './motion.js', './sound.js', './manifest.webmanifest',
+  './', './index.html', './saber.css', './saber.css?v=14', './saber.js', './motion.js', './sound.js', './manifest.webmanifest',
   './effects.js', './wake.js', './torch.js',
   './icons/hilt-classic.svg', './icons/hilt-curved.svg', './icons/hilt-guard.svg',
   './icons/hilt-thin-neck.svg', './icons/hilt-scavenger.svg',
@@ -31,12 +31,18 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  const asset = `${url.origin}${url.pathname}`;
+  const navigation = request.mode === 'navigate';
+  // Navigation queries share the app shell; asset query strings identify specific revisions.
+  const asset = navigation ? `${url.origin}${url.pathname}` : url.href;
   if (!urls.has(asset) || request.headers.has('range')) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
+    if (!navigation && url.search) {
+      const cached = await cache.match(asset);
+      if (cached) return cached;
+    }
     try {
-      const response = await fetch(request);
+      const response = navigation ? await fetch(request, { cache: 'no-cache' }) : await fetch(request);
       if (response.ok) {
         try { await cache.put(asset, response.clone()); } catch { /* Cache storage can be unavailable. */ }
       }
