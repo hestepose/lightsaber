@@ -1,9 +1,9 @@
-const CACHE = 'saber-v22';
+const CACHE = 'saber-v23';
 const fontFiles = ['hum.wav', 'swing-low.wav', 'swing-high.wav', 'ignite.mp3', 'retract.mp3',
   'clash-1.mp3', 'clash-2.mp3', 'clash-3.mp3', 'CREDITS.txt', 'LICENSE.txt'];
 const ASSETS = [
-  './', './index.html', './saber.css', './saber.css?v=21', './saber.js', './saber.js?v=22',
-  './motion.js', './motion.js?v=22', './sound.js', './manifest.webmanifest',
+  './', './index.html', './saber.css', './saber.css?v=21', './saber.js', './saber.js?v=23',
+  './motion.js', './motion.js?v=23', './sound.js', './manifest.webmanifest',
   './effects.js', './plasma.js', './wake.js', './torch.js',
   './icons/hilt-classic.svg', './icons/hilt-curved.svg', './icons/hilt-guard.svg',
   './icons/hilt-thin-neck.svg', './icons/hilt-scavenger.svg', './icons/hilt-sentinel.svg',

@@ -18,15 +18,13 @@ function quaternion(pose) {
 export function createFlickDetector() {
   let lastSample;
   let previous = 0;
-  let quietSince;
-  let readyUntil = -Infinity;
+  let ready = false;
   let burst;
 
   function reset() {
     lastSample = undefined;
     previous = 0;
-    quietSince = undefined;
-    readyUntil = -Infinity;
+    ready = false;
     burst = undefined;
   }
 
@@ -36,24 +34,17 @@ export function createFlickDetector() {
       if (!Number.isFinite(turn) && !Number.isFinite(impulse)) return false;
       const rotation = Number.isFinite(turn) ? turn : null;
       const acceleration = Number.isFinite(impulse) ? impulse : 0;
-      const boost = rotation >= 125 ? clamp((acceleration - 3) / 12, 0, .23) : 0;
-      const intensity = Math.min(2.4, rotation == null ? acceleration / 13 : rotation / 220 + boost);
+      const boost = rotation >= 85 ? clamp((acceleration - 2) / 9, 0, .35) : 0;
+      const intensity = Math.min(2.4, rotation == null ? acceleration / 11.5 : rotation / 220 + boost);
       const elapsed = now - (lastSample ?? now);
       if (elapsed > 125 || elapsed < 0) reset();
       const dt = lastSample == null ? 0 : Math.min(40, elapsed);
       const before = previous;
       lastSample = now;
       previous = intensity;
-      if (intensity <= .28) {
-        quietSince ??= now;
-        // Leave room for the turn to build without staying armed through slow handling.
-        if (now - quietSince >= 80) readyUntil = now + 85;
-      } else {
-        quietSince = undefined;
-      }
-      if (!burst && now <= readyUntil && intensity >= .42) {
+      if (!burst && ready && intensity >= .42) {
         burst = { start: now, peak: intensity, peakAt: now, turnPeak: null, area: 0, samples: 0 };
-        readyUntil = -Infinity;
+        ready = false;
       }
       if (burst) {
         if (rotation != null) burst.turnPeak = Math.max(burst.turnPeak ?? 0, rotation);
@@ -65,14 +56,17 @@ export function createFlickDetector() {
         burst.area += (before + intensity) * dt / 2;
         const braking = intensity <= burst.peak * .58;
         const quickRise = burst.peakAt - burst.start <= 115;
-        const clearTurn = burst.turnPeak == null || burst.turnPeak >= 185;
-        if (now - burst.start <= 200 && quickRise && braking && clearTurn
-          && burst.samples >= 2 && burst.peak >= 1.04 && burst.area >= 48) {
+        const clearSnap = burst.turnPeak == null
+          ? burst.peak >= 1.08 : burst.peak >= 1 && burst.turnPeak >= 155;
+        const strongWhip = burst.peak >= 1.32 && burst.area >= 65;
+        if (now - burst.start <= 200 && quickRise && burst.samples >= 2
+          && (strongWhip || (braking && clearSnap && burst.area >= 48))) {
           reset();
           return true;
         }
         if (intensity < .42 || now - burst.start > 200) burst = undefined;
       }
+      if (intensity < .42) ready = true;
       return false;
     },
   };
