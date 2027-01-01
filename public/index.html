@@ -8,7 +8,26 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icons/saber.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-    <link rel="stylesheet" href="./saber.css?v=19">
+    <link rel="stylesheet" href="./saber.css?v=20">
+    <script>
+      const startupRoot = document.documentElement;
+      startupRoot.classList.add('is-booting');
+      // Deferred modules restore the saved appearance before DOMContentLoaded.
+      document.addEventListener('DOMContentLoaded', () => {
+        const reveal = () => {
+          if (!startupRoot.classList.contains('is-booting')) return;
+          if (!navigator.standalone && matchMedia('(display-mode: browser) and (prefers-reduced-motion: no-preference)').matches) {
+            startupRoot.classList.add('has-web-splash');
+          }
+          startupRoot.classList.remove('is-booting');
+        };
+        const deadline = setTimeout(reveal, 350);
+        document.getElementById('hilt-art').decode().catch(() => {}).finally(() => {
+          clearTimeout(deadline);
+          reveal();
+        });
+      }, { once: true });
+    </script>
     <script type="module" src="./saber.js"></script>
   </head>
   <body>

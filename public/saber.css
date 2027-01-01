@@ -33,7 +33,6 @@ button[hidden] { display: none; }
 }
 
 @keyframes startup-fade { from { opacity: 1; } to { opacity: 0; } }
-@keyframes startup-blade { from { opacity: 1; } to { opacity: 0; } }
 @keyframes app-ready { from { visibility: hidden; } }
 
 .app {
@@ -46,7 +45,9 @@ button[hidden] { display: none; }
   background: radial-gradient(ellipse at 50% 53%, #1b2732, #0e151e 53%, #090d13 90%);
 }
 
-.app::before {
+.is-booting .app { visibility: hidden; }
+
+.has-web-splash .app::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -55,9 +56,11 @@ button[hidden] { display: none; }
   animation: startup-fade var(--startup-fade) ease-in var(--startup-hold) both;
 }
 
-.toolbar > button, .reticle, .hilt, .clash-button, .controls {
+.has-web-splash :is(.toolbar > button, .reticle, .hilt, .clash-button, .controls) {
   animation: app-ready 0s var(--startup-end) backwards;
 }
+
+.has-web-splash .hilt img { visibility: visible; }
 
 .lighting { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .light-field, .light-rim { position: absolute; inset: 0; opacity: 0; }
@@ -183,6 +186,8 @@ button[hidden] { display: none; }
   flex: 1;
   min-height: 0;
   margin-bottom: -5px;
+}
+.has-web-splash .blade {
   animation: startup-blade var(--startup-fade) ease-in var(--startup-hold) backwards;
 }
 @keyframes startup-blade {
@@ -256,7 +261,6 @@ button[hidden] { display: none; }
 .hilt::before { content: ""; position: absolute; inset: 0 -14px; }
 .hilt img {
   display: block;
-  visibility: visible;
   pointer-events: none;
   height: 100%;
   width: 100%;
@@ -515,7 +519,6 @@ button[hidden] { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --startup-fade: 0s; }
   .blade, .quillon, .saber { transition: none !important; }
   .saber { transform: none; }
   .light-field { transition: none; }
