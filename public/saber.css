@@ -104,7 +104,9 @@ button[hidden] { display: none; }
   z-index: 1;
 }
 
-.wordmark { text-align: center; }
+.toolbar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; }
+.wordmark { grid-column: 2; text-align: center; }
+.toolbar #sound { grid-column: 3; }
 .wordmark span, .crystal-label, .panel h3, .ignition-hint {
   font: 650 .68rem/1.4 ui-monospace, monospace;
   letter-spacing: .12em;
@@ -445,6 +447,10 @@ button[hidden] { display: none; }
 @media (max-width: 349px) {
   .controls { gap: .25rem; padding-inline: .375rem; }
   .crystal-label { letter-spacing: .06em; }
+}
+
+@media (display-mode: standalone) {
+  #fullscreen { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -530,10 +530,10 @@ let installPrompt;
 let installed = false;
 
 function updateDisplayControls() {
-  const appMode = standalone.matches || navigator.standalone === true || installed;
-  install.disabled = appMode;
-  install.textContent = appMode ? 'App installed' : 'Install app';
-  fullscreen.hidden = Boolean(appMode && !supportsFullscreen());
+  const appMode = standalone.matches || navigator.standalone === true;
+  install.disabled = appMode || installed;
+  install.textContent = install.disabled ? 'App installed' : 'Install app';
+  fullscreen.hidden = appMode;
   root.classList.toggle('is-fullscreen', Boolean(fullscreenElement()));
   const label = fullscreenElement() ? 'Exit fullscreen' : supportsFullscreen() ? 'Enter fullscreen' : 'Fullscreen options';
   fullscreen.setAttribute('aria-label', label);
