@@ -1,10 +1,11 @@
-const CACHE = 'saber-v4';
+const CACHE = 'saber-v6';
 const fontFiles = ['hum.wav', 'swing-low.wav', 'swing-high.wav', 'ignite.mp3', 'retract.mp3',
   'clash-1.mp3', 'clash-2.mp3', 'clash-3.mp3', 'CREDITS.txt', 'LICENSE.txt'];
 const ASSETS = [
   './', './index.html', './saber.css', './saber.js', './motion.js', './sound.js', './manifest.webmanifest',
-  './effects.js', './wake.js',
-  './icons/hilt.svg', './icons/saber.svg', './icons/apple-touch-icon.png',
+  './effects.js', './wake.js', './torch.js',
+  './icons/hilt.svg', './icons/hilt-curved.svg', './icons/hilt-guard.svg',
+  './icons/saber.svg', './icons/apple-touch-icon.png',
   './icons/saber-192.png', './icons/saber-512.png',
   ...['coda', 'teensy'].flatMap(font => fontFiles.map(file => `./audio/${font}/${file}`)),
 ];

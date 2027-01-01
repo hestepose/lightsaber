@@ -13,6 +13,10 @@
   </head>
   <body>
     <div class="app">
+      <div class="lighting" aria-hidden="true">
+        <div class="light-field"></div>
+        <div class="light-rim" id="light-rim"></div>
+      </div>
       <header class="toolbar">
         <button class="icon-button" id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -20,7 +24,10 @@
             <path class="collapse" d="M4 9h5V4m6 0v5h5M9 20v-5H4m16 0h-5v5"/>
           </svg>
         </button>
-        <h1>Lightsaber Sim</h1>
+        <div class="wordmark">
+          <span aria-hidden="true">FIELD SIMULATOR</span>
+          <h1>Lightsaber Sim</h1>
+        </div>
         <button class="icon-button" id="sound" type="button" aria-label="Sound" aria-pressed="true" title="Sound">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 9v6h4l5 4V5L7 9z"/>
@@ -32,68 +39,108 @@
       <main class="stage" aria-label="Saber simulator">
         <div class="reticle" aria-hidden="true"></div>
         <canvas id="effects" class="effects" aria-hidden="true"></canvas>
-        <div class="saber" id="saber">
+        <div class="saber" id="saber" data-hilt="classic">
           <div class="blade" aria-hidden="true"><span id="spark" class="spark"></span></div>
           <button class="hilt" id="power" type="button" aria-label="Saber power" aria-pressed="false" title="Tap to ignite or retract">
-            <img src="./icons/hilt.svg" alt="" draggable="false" width="80" height="224">
+            <span class="quillon quillon-left" aria-hidden="true"></span>
+            <span class="quillon quillon-right" aria-hidden="true"></span>
+            <img id="hilt-art" src="./icons/hilt.svg" alt="" draggable="false" width="80" height="224">
             <span class="indicator" aria-hidden="true"></span>
+            <span class="ignition-hint" aria-hidden="true">Tap to ignite</span>
           </button>
         </div>
-        <button class="icon-button motion-button" id="motion" type="button" aria-label="Motion controls" data-state="idle">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6a8 8 0 0 0 0 12M17 6a8 8 0 0 1 0 12M10 9a4 4 0 0 0 0 6m4-6a4 4 0 0 1 0 6"/><circle cx="12" cy="12" r="1"/></svg>
-        </button>
         <button class="icon-button clash-button" id="clash" type="button" aria-label="Clash" title="Clash" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 6.2L20 7l-3.6 5 4.6 2.4-6.4.8L12 21l-1.8-5.8L4 17l3.6-5L3 9.6l6.4-.8z"/></svg>
         </button>
       </main>
       <footer class="controls">
-        <div class="palette" role="group" aria-label="Blade color">
-          <button type="button" data-color="blue" style="--swatch:#469dff" aria-label="Blue" aria-pressed="true"></button>
-          <button type="button" data-color="green" style="--swatch:#4cf398" aria-label="Green" aria-pressed="false"></button>
-          <button type="button" data-color="red" style="--swatch:#ff4f5b" aria-label="Red" aria-pressed="false"></button>
-          <button type="button" data-color="purple" style="--swatch:#bc75ff" aria-label="Purple" aria-pressed="false"></button>
-          <button type="button" data-color="yellow" style="--swatch:#ffe066" aria-label="Yellow" aria-pressed="false"></button>
-          <button type="button" data-color="white" style="--swatch:#edf7ff" aria-label="White" aria-pressed="false"></button>
-          <button type="button" data-color="orange" style="--swatch:#ff8b43" aria-label="Orange" aria-pressed="false"></button>
+        <button class="icon-button" id="armory" type="button" title="Customize saber" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16m7-16v16m7-16v16M3 8h4m3 8h4m3-7h4"/></svg>
+          <span>Armory</span>
+        </button>
+        <div class="crystal-module">
+          <p class="crystal-label" aria-hidden="true">Kyber crystal <span id="crystal-name">Blue</span></p>
+          <div class="palette" role="group" aria-label="Kyber crystal color">
+            <button type="button" data-color="blue" style="--swatch:#469dff" aria-label="Blue" aria-pressed="true"></button>
+            <button type="button" data-color="green" style="--swatch:#4cf398" aria-label="Green" aria-pressed="false"></button>
+            <button type="button" data-color="red" style="--swatch:#ff4f5b" aria-label="Red" aria-pressed="false"></button>
+            <button type="button" data-color="purple" style="--swatch:#bc75ff" aria-label="Purple" aria-pressed="false"></button>
+            <button type="button" data-color="yellow" style="--swatch:#ffe066" aria-label="Yellow" aria-pressed="false"></button>
+            <button type="button" data-color="white" style="--swatch:#edf7ff" aria-label="White" aria-pressed="false"></button>
+            <button type="button" data-color="orange" style="--swatch:#ff8b43" aria-label="Orange" aria-pressed="false"></button>
+          </div>
         </div>
-        <button class="icon-button" id="install" type="button" aria-label="Install app" title="Install app">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5"/></svg>
+        <button class="icon-button motion-button" id="motion" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog" data-state="idle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 3 3 1 2 4-2 3v3l-4 3-3-1-3 1-4-3v-3l-2-3 2-4 3-1z"/><circle cx="12" cy="11.5" r="2.7"/></svg>
+          <span>Settings</span>
         </button>
       </footer>
     </div>
-    <dialog id="install-guide" aria-labelledby="install-title">
+    <dialog id="install-guide" class="sheet" aria-labelledby="install-title">
       <form method="dialog">
         <h2 id="install-title">Add to Home Screen</h2>
         <p id="install-steps"></p>
         <button type="submit" autofocus>Done</button>
       </form>
     </dialog>
-    <dialog id="motion-guide" aria-labelledby="motion-title">
+    <dialog id="armory-guide" class="sheet" aria-labelledby="armory-title">
       <form method="dialog">
-        <h2 id="motion-title">Motion</h2>
-        <p id="motion-steps"></p>
-        <div class="diagnostics">
-          <span>Input</span><output id="motion-source">—</output>
-          <label for="motion-strength">Swing strength</label><meter id="motion-strength" min="0" max="500" value="0"></meter>
-          <label for="sensitivity">Sensitivity</label>
-          <select id="sensitivity">
-            <option value="low">Low</option>
-            <option value="normal" selected>Normal</option>
-            <option value="high">High</option>
-          </select>
-          <label for="keep-awake">Keep screen awake</label><input id="keep-awake" type="checkbox" checked>
-          <label for="haptics">Clash vibration</label><input id="haptics" type="checkbox" checked>
+        <header class="sheet-header"><h2 id="armory-title">Armory</h2><button type="submit" autofocus>Done</button></header>
+        <section class="panel" aria-labelledby="hilt-label">
+          <h3 id="hilt-label">Hilt</h3>
+          <div class="hilts" role="group" aria-labelledby="hilt-label">
+            <button type="button" data-hilt="classic" aria-pressed="true"><img src="./icons/hilt.svg" alt="">Classic</button>
+            <button type="button" data-hilt="curved" aria-pressed="false"><img src="./icons/hilt-curved.svg" alt="">Curved</button>
+            <button type="button" data-hilt="guard" aria-pressed="false"><img src="./icons/hilt-guard.svg" alt="">Crossguard</button>
+          </div>
+        </section>
+        <section class="panel diagnostics" aria-label="Sound">
           <label for="sound-font">Sound font</label>
           <select id="sound-font">
+            <option value="teensy" selected>TeensySF</option>
             <option value="coda">CODA</option>
-            <option value="teensy">TeensySF</option>
           </select>
-        </div>
-        <div class="dialog-actions">
+          <a class="credits" id="font-credits" href="./audio/teensy/CREDITS.txt" target="_blank" rel="noopener">Audio credits</a>
+        </section>
+      </form>
+    </dialog>
+    <dialog id="motion-guide" class="sheet" aria-labelledby="motion-title">
+      <form method="dialog">
+        <header class="sheet-header"><h2 id="motion-title">Settings</h2><button type="submit" autofocus>Done</button></header>
+        <section class="panel" aria-labelledby="motion-label">
+          <h3 id="motion-label">Motion</h3>
+          <div class="diagnostics">
+            <span>Input</span><output id="motion-source">—</output>
+            <label for="motion-strength">Swing strength</label><meter id="motion-strength" min="0" max="500" value="0"></meter>
+            <label for="sensitivity">Sensitivity</label>
+            <select id="sensitivity">
+              <option value="low">Low</option>
+              <option value="normal" selected>Normal</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <p id="motion-steps"></p>
           <button id="recenter" type="button">Recenter</button>
-          <button type="submit" autofocus>Done</button>
-        </div>
-        <p class="credits"><a id="font-credits" href="./audio/coda/CREDITS.txt" target="_blank" rel="noopener">Audio credits</a></p>
+          <button id="enable-motion" type="button">Enable motion</button>
+        </section>
+        <section class="panel" aria-labelledby="feedback-label">
+          <h3 id="feedback-label">Feedback</h3>
+          <div class="diagnostics">
+            <label for="haptics">Clash vibration</label><input id="haptics" type="checkbox" checked>
+            <label for="screen-light">Screen lighting</label><input id="screen-light" type="checkbox" checked>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="device-label">
+          <h3 id="device-label">Device</h3>
+          <div class="diagnostics">
+            <label for="keep-awake">Keep screen awake</label><input id="keep-awake" type="checkbox" checked>
+          </div>
+          <div class="torch-controls" id="torch-controls" hidden>
+            <button id="torch" type="button" aria-describedby="torch-status" aria-pressed="false" disabled>Rear LED</button>
+            <p id="torch-status" role="status">Ignite the blade to use the rear LED.</p>
+          </div>
+          <button id="install" type="button">Install app</button>
+        </section>
       </form>
     </dialog>
   </body>

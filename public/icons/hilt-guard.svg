@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 224">
+  <defs>
+    <linearGradient id="steel">
+      <stop stop-color="#161c20"/><stop offset=".28" stop-color="#5a6668"/>
+      <stop offset=".48" stop-color="#9a9f9a"/><stop offset=".7" stop-color="#3d4548"/><stop offset="1" stop-color="#1b2226"/>
+    </linearGradient>
+    <pattern id="vents" width="18" height="11" patternUnits="userSpaceOnUse">
+      <path d="m3 8 12-5" stroke="#555e60" stroke-width="2"/>
+      <path d="m2 10 12-5" stroke="#12181a"/>
+    </pattern>
+  </defs>
+  <path fill="url(#steel)" stroke="#101517" stroke-width="2" d="M27 1h26l5 8-1 14h18l4 7-4 12-18 4-1 145 4 12-1 12-10 8H31l-10-8-1-12 4-12-1-145-18-4-4-12 4-7h18l-1-14z"/>
+  <path fill="#171c1e" d="M28 8h24v13H28zM2 30l17 1v7L4 35zm59 1 17-1-2 5-15 3zM28 75h24v110H28z"/>
+  <path fill="url(#vents)" d="M29 82h22v97H29z"/>
+  <path fill="none" stroke="#d09862" stroke-width="2" d="m17 45 7 5m39-5-7 5M26 189h28M23 203h34"/>
+  <path fill="none" stroke="#b1b5ad" stroke-opacity=".64" d="M29 5h22m-18 18h14M26 65h28M31 215h18"/>
+  <circle cx="40" cy="62" r="7.4" fill="#172125" stroke="#9ca59c"/>
+</svg>

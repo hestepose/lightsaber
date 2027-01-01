@@ -125,7 +125,7 @@ function stopEffects() {
   effects.clear();
 }
 
-export async function setSound(enabled, effect, font = 'coda') {
+export async function setSound(enabled, effect, font = 'teensy') {
   const request = ++revision;
   if (!enabled) {
     stopEffects();

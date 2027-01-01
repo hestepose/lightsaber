@@ -1,6 +1,7 @@
 import { createEffects } from './effects.js';
 import { createMotionReader } from './motion.js';
 import { preloadSound, setSound, soundClash, soundMovement } from './sound.js';
+import { createTorch } from './torch.js';
 import { createScreenLock } from './wake.js';
 
 const root = document.documentElement;
@@ -12,7 +13,13 @@ const sound = $('sound');
 const clashButton = $('clash');
 const motionButton = $('motion');
 const motionGuide = $('motion-guide');
+const enableMotionButton = $('enable-motion');
+const armory = $('armory-guide');
 const spark = $('spark');
+const lighting = document.querySelector('.app');
+const lightRim = $('light-rim');
+const screenLight = $('screen-light');
+const torchButton = $('torch');
 const visual = createEffects($('effects'), saber);
 const sensitivity = $('sensitivity');
 const keepAwake = $('keep-awake');
@@ -35,7 +42,7 @@ function recall(key) {
 let active = false;
 let audible = recall('sound') !== 'off';
 let bladeColor;
-fontPicker.value = recall('font') === 'teensy' ? 'teensy' : 'coda';
+fontPicker.value = recall('font') === 'coda' ? 'coda' : 'teensy';
 function updateFontCredits() {
   fontCredits.href = `./audio/${fontPicker.value}/CREDITS.txt`;
 }
@@ -69,6 +76,61 @@ haptics.addEventListener('change', () => {
   if (!haptics.checked && !haptics.disabled) navigator.vibrate(0);
 });
 
+const media = navigator.mediaDevices;
+const hasCameraAPI = typeof media?.getUserMedia === 'function';
+$('torch-controls').hidden = !hasCameraAPI;
+let torchState = 'off';
+const torch = createTorch(media, state => {
+  torchState = state;
+  torchButton.setAttribute('aria-pressed', String(state === 'on'));
+  torchButton.textContent = state === 'pending' ? 'Cancel LED request' : 'Rear LED';
+  $('torch-status').textContent = {
+    off: active ? 'Uses camera permission to light the LED. No video is shown, saved, or sent.'
+      : 'Ignite the blade to use the rear LED.',
+    pending: 'Waiting for rear camera access.',
+    on: 'On until you retract the blade or leave the app.',
+    blocked: 'Camera access was not granted.',
+    unavailable: 'This camera or browser does not expose LED control.',
+    interrupted: 'The rear LED could not stay on.',
+  }[state];
+});
+torchButton.addEventListener('click', () => {
+  if (!active || document.hidden || !hasCameraAPI) return;
+  if (torchState === 'on' || torchState === 'pending') torch.stop();
+  else void torch.start();
+});
+
+const reducedEffects = matchMedia('(prefers-reduced-motion: reduce)');
+let glowAnimation;
+let lastGlow = -Infinity;
+screenLight.checked = recall('screen-light') !== 'off';
+function updateScreenLight() {
+  lighting.classList.toggle('has-blade-light', active && screenLight.checked);
+  if (!active || !screenLight.checked || reducedEffects.matches) glowAnimation?.cancel();
+}
+screenLight.addEventListener('change', () => {
+  remember('screen-light', screenLight.checked ? 'on' : 'off');
+  updateScreenLight();
+});
+reducedEffects.addEventListener('change', updateScreenLight);
+
+function pulseLight(kind, strength = 0) {
+  if (!active || !screenLight.checked || reducedEffects.matches) return;
+  const now = performance.now();
+  if (kind === 'swing' && now - lastGlow < 280) return;
+  lastGlow = now;
+  const opacity = kind === 'clash' ? .27 : kind === 'ignite' ? .22
+    : Math.min(.18, .06 + strength / 2700);
+  lightRim.style.setProperty('--rim-color', kind === 'clash'
+    ? 'color-mix(in srgb, var(--blade) 55%, #f8bd72)' : 'var(--blade)');
+  glowAnimation?.cancel();
+  glowAnimation = lightRim.animate([
+    { opacity: 0 },
+    { opacity, offset: kind === 'clash' ? .16 : .28 },
+    { opacity: 0 },
+  ], { duration: kind === 'swing' ? 310 : 390, easing: 'ease-out' });
+}
+
 function setPower(next, effect) {
   active = next;
   saber.classList.toggle('is-on', active);
@@ -76,6 +138,12 @@ function setPower(next, effect) {
   clashButton.disabled = !active;
   if (!active) resetMovement();
   else reader.recenter();
+  updateScreenLight();
+  if (effect === 'ignite') pulseLight('ignite');
+  if (hasCameraAPI) {
+    torchButton.disabled = !active;
+    torch.stop();
+  }
   void setSound(active && audible && !document.hidden, effect, fontPicker.value);
   void updateWake(active && keepAwake.checked);
 }
@@ -102,6 +170,7 @@ sound.addEventListener('click', () => {
 function selectColor(selected) {
   bladeColor = selected.style.getPropertyValue('--swatch');
   root.style.setProperty('--blade', bladeColor);
+  $('crystal-name').textContent = selected.getAttribute('aria-label');
   for (const swatch of swatches) swatch.setAttribute('aria-pressed', String(swatch === selected));
 }
 
@@ -112,6 +181,21 @@ for (const swatch of swatches) {
     remember('color', swatch.dataset.color);
   });
 }
+
+const hilts = [...armory.querySelectorAll('button[data-hilt]')];
+function selectHilt(selected) {
+  saber.dataset.hilt = selected.dataset.hilt;
+  $('hilt-art').src = selected.querySelector('img').getAttribute('src');
+  for (const option of hilts) option.setAttribute('aria-pressed', String(option === selected));
+}
+selectHilt(hilts.find(option => option.dataset.hilt === recall('hilt')) ?? hilts[0]);
+for (const option of hilts) {
+  option.addEventListener('click', () => {
+    selectHilt(option);
+    remember('hilt', option.dataset.hilt);
+  });
+}
+$('armory').addEventListener('click', () => armory.showModal());
 
 let reader = createMotionReader();
 let sensing = false;
@@ -127,11 +211,41 @@ let direction = 1;
 let latestSource;
 let latestSpeed = 0;
 let lastDiagnostic = -Infinity;
+let tiltFrame = 0;
+let displayTilt = 0;
+let targetTilt = 0;
+let previousFrame;
+let tiltDeflection = 0;
+
+function renderTilt(now) {
+  const dt = Math.min(50, now - (previousFrame ?? now - 16));
+  previousFrame = now;
+  displayTilt += (targetTilt - displayTilt) * (1 - Math.exp(-dt / 33));
+  const moving = Math.abs(targetTilt - displayTilt) > .12;
+  if (!moving) displayTilt = targetTilt;
+  saber.style.setProperty('--lean', `${displayTilt.toFixed(2)}deg`);
+  tiltFrame = moving ? requestAnimationFrame(renderTilt) : 0;
+  if (!tiltFrame) previousFrame = undefined;
+}
+
+function showTilt(angle) {
+  targetTilt = angle;
+  if (!tiltFrame && Math.abs(displayTilt - targetTilt) > .12) tiltFrame = requestAnimationFrame(renderTilt);
+}
+
+function resetTilt() {
+  cancelAnimationFrame(tiltFrame);
+  tiltFrame = 0;
+  displayTilt = targetTilt = 0;
+  tiltDeflection = 0;
+  previousFrame = undefined;
+  saber.style.removeProperty('--lean');
+}
 
 function resetMovement() {
   clearTimeout(leanTimer);
   clearTimeout(motionWatch);
-  saber.style.removeProperty('--lean');
+  resetTilt();
   saber.style.removeProperty('--gesture');
   sparkAnimation?.cancel();
   visual.clear();
@@ -153,22 +267,27 @@ const motionLabels = {
 };
 function motionStatus(state) {
   motionButton.dataset.state = state;
-  motionButton.title = motionLabels[state];
-  motionButton.setAttribute('aria-label', motionLabels[state]);
+  motionButton.title = `Settings: ${motionLabels[state]}`;
   refreshDiagnostics();
 }
 
 function refreshDiagnostics() {
   if (!motionGuide.open) return;
   const state = motionButton.dataset.state;
+  enableMotionButton.hidden = sensing || state === 'waiting';
+  $('recenter').disabled = state !== 'live';
   const names = { gyro: 'Gyroscope', orientation: 'Orientation', accelerometer: 'Accelerometer', touch: 'Touch' };
   const source = active && latestSource === 'touch' ? names.touch
     : state === 'live' ? (names[latestSource] ?? '—') : '—';
   if ($('motion-source').value !== source) $('motion-source').value = source;
   $('motion-strength').value = state === 'live' || latestSource === 'touch' ? latestSpeed : 0;
-  const instructions = state === 'live' ? 'Swing or swipe. Hold the phone upright to recenter.'
-    : state === 'blocked' ? 'Allow motion access in your browser’s site settings, then reload. Swipe still works.'
-      : 'No sensor data yet. Try opening the page directly in your browser. Swipe still works.';
+  const instructions = {
+    live: 'Swing or swipe. Hold the phone upright to recenter.',
+    blocked: 'Allow motion access in your browser’s site settings, then reload. Swipe still works.',
+    idle: 'Enable motion to swing with your phone, or swipe on the blade.',
+    waiting: 'Waiting for motion data. Try moving your phone.',
+    missing: 'No sensor data yet. Try opening the page directly in your browser. Swipe still works.',
+  }[state];
   if ($('motion-steps').textContent !== instructions) $('motion-steps').textContent = instructions;
 }
 
@@ -178,7 +297,7 @@ function watchMotion() {
   motionWatch = setTimeout(function check() {
     if (performance.now() - lastReading >= 1400) {
       motionStatus('missing');
-      saber.style.removeProperty('--lean');
+      showTilt(0);
       latestSpeed = 0;
     }
     if (active) motionWatch = setTimeout(check, 1500);
@@ -236,24 +355,26 @@ function acceptMotion(sample) {
     refreshDiagnostics();
   }
   if (!active) return;
-  if (sample.tilt != null) saber.style.setProperty('--lean', `${sample.tilt.toFixed(1)}deg`);
+  if (sample.source) tiltDeflection = sample.deflection ?? 0;
+  if (sample.tilt != null) showTilt(Math.max(-34, Math.min(34, sample.tilt + tiltDeflection)));
   if (sample.direction) direction = sample.direction;
   if (sample.speed != null && lastReading >= manualUntil) {
     const strength = sample.speed * sensitivityLevels[sensitivity.value];
     soundMovement(strength, .095);
     if (strength > 75) visual.swing(bladeColor, 92);
+    if (strength > 135) pulseLight('swing', strength);
   }
   if (sample.hit) triggerClash();
 }
 
-motionButton.addEventListener('click', async () => {
-  await enableMotion();
-  if (!motionGuide.open) motionGuide.showModal();
+motionButton.addEventListener('click', () => {
+  motionGuide.showModal();
   refreshDiagnostics();
 });
+enableMotionButton.addEventListener('click', () => void enableMotion());
 $('recenter').addEventListener('click', () => {
   reader.recenter();
-  saber.style.removeProperty('--lean');
+  resetTilt();
   motionGuide.close();
 });
 
@@ -269,6 +390,7 @@ function triggerSwing(strength, gestureDirection) {
   leanTimer = setTimeout(() => saber.style.removeProperty('--gesture'), 145);
   soundMovement(strength, .10);
   visual.swing(bladeColor, 170);
+  pulseLight('swing', strength);
 }
 
 function triggerClash() {
@@ -277,7 +399,7 @@ function triggerClash() {
   lastClash = now;
   manualUntil = now + 150;
   sparkAnimation?.cancel();
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = reducedEffects.matches;
   sparkAnimation = spark.animate([
     { opacity: .94, transform: 'scale(.7)' },
     { opacity: 0, transform: reduced ? 'scale(.7)' : 'scale(1.6)' },
@@ -288,7 +410,8 @@ function triggerClash() {
     clearTimeout(leanTimer);
     leanTimer = setTimeout(() => saber.style.removeProperty('--gesture'), 90);
   }
-  if (haptics.checked && !haptics.disabled) navigator.vibrate(20);
+  if (haptics.checked && !haptics.disabled) navigator.vibrate(55);
+  pulseLight('clash');
   void soundClash();
 }
 
