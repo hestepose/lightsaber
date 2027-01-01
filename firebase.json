@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "site": "lightsabersim",
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"]
+  }
+}
