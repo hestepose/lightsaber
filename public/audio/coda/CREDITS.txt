@@ -1,0 +1,14 @@
+CODA SmoothSwing sound font, copyright (C) Greyscale Fonts 2022.
+https://www.greyscalefonts.com
+
+Source:
+https://github.com/profezzorn/SoundFonts/tree/336d26ed7eb80e39e848c1cfd19ba86628944da5/CODA
+
+The hum, swingl01, and swingh01 recordings were cut to a synchronized loop,
+crossfaded at the seam, and resampled. out01, in01, clsh01, clsh02, and clsh04
+were shortened, faded, resampled, and encoded as MP3. No other recordings
+are included. These adapted audio files are licensed under Creative Commons
+Attribution-ShareAlike 4.0 International:
+https://creativecommons.org/licenses/by-sa/4.0/
+
+See LICENSE.txt for the complete license.

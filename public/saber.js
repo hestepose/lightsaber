@@ -1,5 +1,7 @@
+import { createEffects } from './effects.js';
 import { createMotionReader } from './motion.js';
 import { preloadSound, setSound, soundClash, soundMovement } from './sound.js';
+import { createScreenLock } from './wake.js';
 
 const root = document.documentElement;
 const $ = id => document.getElementById(id);
@@ -11,6 +13,12 @@ const clashButton = $('clash');
 const motionButton = $('motion');
 const motionGuide = $('motion-guide');
 const spark = $('spark');
+const visual = createEffects($('effects'), saber);
+const sensitivity = $('sensitivity');
+const keepAwake = $('keep-awake');
+const haptics = $('haptics');
+const fontPicker = $('sound-font');
+const fontCredits = $('font-credits');
 const fullscreen = $('fullscreen');
 const install = $('install');
 const guide = $('install-guide');
@@ -26,6 +34,40 @@ function recall(key) {
 
 let active = false;
 let audible = recall('sound') !== 'off';
+let bladeColor;
+fontPicker.value = recall('font') === 'teensy' ? 'teensy' : 'coda';
+function updateFontCredits() {
+  fontCredits.href = `./audio/${fontPicker.value}/CREDITS.txt`;
+}
+updateFontCredits();
+fontPicker.addEventListener('change', () => {
+  remember('font', fontPicker.value);
+  updateFontCredits();
+  if (!audible) return;
+  if (active && !document.hidden) void setSound(true, undefined, fontPicker.value);
+  else void preloadSound(fontPicker.value);
+});
+const sensitivityLevels = { low: .76, normal: 1, high: 1.35 };
+sensitivity.value = Object.hasOwn(sensitivityLevels, recall('sensitivity')) ? recall('sensitivity') : 'normal';
+keepAwake.checked = recall('wake') !== 'off';
+haptics.checked = recall('haptics') !== 'off';
+keepAwake.disabled = typeof navigator.wakeLock?.request !== 'function';
+haptics.disabled = typeof navigator.vibrate !== 'function';
+if (keepAwake.disabled) keepAwake.title = 'Not available in this browser';
+if (haptics.disabled) haptics.title = 'Not available in this browser';
+const updateWake = createScreenLock(keepAwake.disabled ? null : () => navigator.wakeLock.request('screen'),
+  () => !document.hidden, locked => {
+    keepAwake.dataset.locked = String(locked);
+  });
+sensitivity.addEventListener('change', () => remember('sensitivity', sensitivity.value));
+keepAwake.addEventListener('change', () => {
+  remember('wake', keepAwake.checked ? 'on' : 'off');
+  void updateWake(active && keepAwake.checked);
+});
+haptics.addEventListener('change', () => {
+  remember('haptics', haptics.checked ? 'on' : 'off');
+  if (!haptics.checked && !haptics.disabled) navigator.vibrate(0);
+});
 
 function setPower(next, effect) {
   active = next;
@@ -33,7 +75,9 @@ function setPower(next, effect) {
   power.setAttribute('aria-pressed', String(active));
   clashButton.disabled = !active;
   if (!active) resetMovement();
-  void setSound(active && audible && !document.hidden, effect);
+  else reader.recenter();
+  void setSound(active && audible && !document.hidden, effect, fontPicker.value);
+  void updateWake(active && keepAwake.checked);
 }
 
 power.addEventListener('click', () => {
@@ -52,11 +96,12 @@ sound.addEventListener('click', () => {
   audible = !audible;
   remember('sound', audible ? 'on' : 'off');
   updateSoundButton();
-  void setSound(active && audible && !document.hidden);
+  void setSound(active && audible && !document.hidden, undefined, fontPicker.value);
 });
 
 function selectColor(selected) {
-  root.style.setProperty('--blade', selected.style.getPropertyValue('--swatch'));
+  bladeColor = selected.style.getPropertyValue('--swatch');
+  root.style.setProperty('--blade', bladeColor);
   for (const swatch of swatches) swatch.setAttribute('aria-pressed', String(swatch === selected));
 }
 
@@ -78,6 +123,10 @@ let lastClash = -Infinity;
 let leanTimer;
 let gesture;
 let sparkAnimation;
+let direction = 1;
+let latestSource;
+let latestSpeed = 0;
+let lastDiagnostic = -Infinity;
 
 function resetMovement() {
   clearTimeout(leanTimer);
@@ -85,10 +134,14 @@ function resetMovement() {
   saber.style.removeProperty('--lean');
   saber.style.removeProperty('--gesture');
   sparkAnimation?.cancel();
+  visual.clear();
   reader = createMotionReader();
   manualUntil = -Infinity;
   lastClash = -Infinity;
+  latestSpeed = 0;
+  direction = 1;
   gesture = null;
+  refreshDiagnostics();
 }
 
 const motionLabels = {
@@ -102,6 +155,21 @@ function motionStatus(state) {
   motionButton.dataset.state = state;
   motionButton.title = motionLabels[state];
   motionButton.setAttribute('aria-label', motionLabels[state]);
+  refreshDiagnostics();
+}
+
+function refreshDiagnostics() {
+  if (!motionGuide.open) return;
+  const state = motionButton.dataset.state;
+  const names = { gyro: 'Gyroscope', orientation: 'Orientation', accelerometer: 'Accelerometer', touch: 'Touch' };
+  const source = active && latestSource === 'touch' ? names.touch
+    : state === 'live' ? (names[latestSource] ?? '—') : '—';
+  if ($('motion-source').value !== source) $('motion-source').value = source;
+  $('motion-strength').value = state === 'live' || latestSource === 'touch' ? latestSpeed : 0;
+  const instructions = state === 'live' ? 'Swing or swipe. Hold the phone upright to recenter.'
+    : state === 'blocked' ? 'Allow motion access in your browser’s site settings, then reload. Swipe still works.'
+      : 'No sensor data yet. Try opening the page directly in your browser. Swipe still works.';
+  if ($('motion-steps').textContent !== instructions) $('motion-steps').textContent = instructions;
 }
 
 function watchMotion() {
@@ -111,6 +179,7 @@ function watchMotion() {
     if (performance.now() - lastReading >= 1400) {
       motionStatus('missing');
       saber.style.removeProperty('--lean');
+      latestSpeed = 0;
     }
     if (active) motionWatch = setTimeout(check, 1500);
   }, 1500);
@@ -159,30 +228,47 @@ function connectMotion() {
 function acceptMotion(sample) {
   if (!sample || document.hidden) return;
   lastReading = performance.now();
+  if (sample.source) latestSource = sample.source;
+  if (sample.speed != null) latestSpeed = sample.speed;
   if (motionButton.dataset.state !== 'live') motionStatus('live');
+  if (motionGuide.open && lastReading - lastDiagnostic >= 90) {
+    lastDiagnostic = lastReading;
+    refreshDiagnostics();
+  }
   if (!active) return;
   if (sample.tilt != null) saber.style.setProperty('--lean', `${sample.tilt.toFixed(1)}deg`);
-  if (sample.speed != null && lastReading >= manualUntil) soundMovement(sample.speed, .095);
+  if (sample.direction) direction = sample.direction;
+  if (sample.speed != null && lastReading >= manualUntil) {
+    const strength = sample.speed * sensitivityLevels[sensitivity.value];
+    soundMovement(strength, .095);
+    if (strength > 75) visual.swing(bladeColor, 92);
+  }
   if (sample.hit) triggerClash();
 }
 
 motionButton.addEventListener('click', async () => {
   await enableMotion();
-  const state = motionButton.dataset.state;
-  $('motion-steps').textContent = state === 'live' ? 'Motion is connected. Swing or swipe.'
-    : state === 'blocked' ? 'Allow motion access in your browser’s site settings, then reload. You can still swipe to swing.'
-      : 'No sensor data yet. Open this page directly in your browser. You can still swipe to swing.';
   if (!motionGuide.open) motionGuide.showModal();
+  refreshDiagnostics();
+});
+$('recenter').addEventListener('click', () => {
+  reader.recenter();
+  saber.style.removeProperty('--lean');
+  motionGuide.close();
 });
 
-function triggerSwing(strength, direction) {
+function triggerSwing(strength, gestureDirection) {
   if (!active || document.hidden) return;
+  direction = gestureDirection;
+  latestSource = 'touch';
+  latestSpeed = strength;
   manualUntil = performance.now() + 210;
   clearTimeout(leanTimer);
   const angle = Math.min(22, 9 + strength / 24);
   saber.style.setProperty('--gesture', `${direction * angle}deg`);
   leanTimer = setTimeout(() => saber.style.removeProperty('--gesture'), 145);
   soundMovement(strength, .10);
+  visual.swing(bladeColor, 170);
 }
 
 function triggerClash() {
@@ -197,11 +283,12 @@ function triggerClash() {
     { opacity: 0, transform: reduced ? 'scale(.7)' : 'scale(1.6)' },
   ], { duration: 180, easing: 'ease-out' });
   if (!reduced) {
-    saber.style.setProperty('--gesture', '6deg');
+    visual.clash(direction);
+    saber.style.setProperty('--gesture', `${direction * 6}deg`);
     clearTimeout(leanTimer);
     leanTimer = setTimeout(() => saber.style.removeProperty('--gesture'), 90);
   }
-  navigator.vibrate?.(20);
+  if (haptics.checked && !haptics.disabled) navigator.vibrate(20);
   void soundClash();
 }
 
@@ -304,4 +391,4 @@ updateDisplayControls();
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* Online play is still available. */ });
 }
-if (audible) void preloadSound();
+if (audible) void preloadSound(fontPicker.value);

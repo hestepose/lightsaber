@@ -1,0 +1,14 @@
+Teensy SmoothSwing V2 sound font by Lord Blako, copyright (C) KRSABERS.COM
+2017-2018. Upstream edition updated by Brian Conner in 2022.
+
+Source:
+https://github.com/profezzorn/SoundFonts/tree/336d26ed7eb80e39e848c1cfd19ba86628944da5/TeensySF
+
+The hum, swingl02, and swingh02 recordings were cut to a synchronized loop,
+crossfaded at the seam, level-adjusted, and resampled. out01, in/0001,
+clsh01, clsh05, and clsh10 were shortened, faded, level-adjusted, resampled,
+and encoded as MP3. These adapted audio files are licensed under Creative
+Commons Attribution-ShareAlike 4.0 International:
+https://creativecommons.org/licenses/by-sa/4.0/
+
+See LICENSE.txt for the complete license.

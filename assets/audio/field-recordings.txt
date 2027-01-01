@@ -1,4 +1,4 @@
-Sources for the in-app sound:
+Sources for the previous prototype mix (no longer served):
 
 - ElectricMotor.wav, recorded by derjuli, CC0 1.0:
   https://freesound.org/people/derjuli/sounds/824119/

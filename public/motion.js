@@ -7,14 +7,16 @@ const components = (...values) => values.some(Number.isFinite)
 export function createMotionReader() {
   let gravity;
   let previousPose;
-  let centerRoll;
+  let zeroRoll;
+  let tilt = 0;
+  let lastTiltTime;
   let lastGyro = -Infinity;
   let lastPose = -Infinity;
   let lastImpact = -Infinity;
   let lastFast = -Infinity;
   let peak = 0;
 
-  function rotation(now, rate, signedRate, tilt = null) {
+  function rotation(now, rate, direction, source) {
     const hit = now - lastImpact < 105 && now - lastFast < 240
       && peak >= 115 && rate < peak * .53;
     if (hit || now - lastFast >= 240) peak = 0;
@@ -23,10 +25,15 @@ export function createMotionReader() {
       lastFast = now;
       peak = Math.max(peak, rate);
     }
-    return { speed: Math.min(rate, 500), tilt: tilt ?? clamp(signedRate / 14, -22, 22), hit };
+    return { speed: Math.min(rate, 500), tilt, direction, hit, source };
   }
 
   return {
+    recenter() {
+      zeroRoll = previousPose?.roll;
+      tilt = 0;
+      lastTiltTime = undefined;
+    },
     motion({ rotationRate, acceleration, accelerationIncludingGravity }, now) {
       const spin = components(rotationRate?.alpha, rotationRate?.beta, rotationRate?.gamma);
       const linear = components(acceleration?.x, acceleration?.y, acceleration?.z);
@@ -45,32 +52,50 @@ export function createMotionReader() {
       if (impulse > 8.5) lastImpact = now;
 
       const rate = spin ? Math.hypot(...spin) : 0;
+      const elapsed = clamp((now - (lastTiltTime ?? now - 16)) / 1000, 0, .045);
+      lastTiltTime = now;
       if (rate > 4) lastGyro = now;
       if (spin && now - lastGyro < 150) {
-        return rotation(now, rate, spin[0] || spin[2] || spin[1] || 0);
+        tilt = clamp(tilt * Math.exp(-elapsed * (now - lastPose < 150 ? .8 : 3.5))
+          + (spin[0] ?? 0) * elapsed * .72, -28, 28);
+        return rotation(now, rate, Math.sign(spin[0] || spin[2] || spin[1]), 'gyro');
       }
-      if (now - lastPose < 150) return { hit: false };
+      if (now - lastPose < 150) return null;
       const speed = clamp((impulse - 1.2) * 22, 0, 380);
-      return { speed, tilt: Math.sign(linear?.[0] || 1) * speed / 22, hit: false };
+      const direction = Math.sign(linear?.[0] || linear?.[1] || 1);
+      tilt = clamp(direction * speed / 22, -22, 22);
+      const sample = rotation(now, speed, direction, 'accelerometer');
+      return { ...sample, hit: false };
     },
     orientation({ alpha, beta, gamma }, now) {
       const pose = components(alpha, beta, gamma);
       if (!pose) return null;
+      // Project gravity into the screen plane to measure roll when the phone is upright.
+      const radians = Math.PI / 180;
+      const vertical = Math.sin((beta ?? 0) * radians);
+      const sideways = Math.sin((gamma ?? 0) * radians) * Math.cos((beta ?? 0) * radians);
+      const roll = Math.hypot(vertical, sideways) > .22
+        ? Math.atan2(-sideways, vertical) / radians : null;
       const previous = previousPose;
-      previousPose = { pose, now };
-      if (gamma != null) centerRoll ??= gamma;
-      const tilt = Number.isFinite(gamma) ? clamp(angleDelta(gamma, centerRoll) * .55, -24, 24) : null;
+      previousPose = { pose, now, roll };
       const elapsed = now - previous?.now;
       const useGyro = now - lastGyro < 150;
-      if (!previous || elapsed < 8 || elapsed > 250) return useGyro ? {} : { tilt };
       lastPose = now;
-      if (useGyro) return {};
+      if (roll != null) {
+        zeroRoll ??= roll;
+        const target = clamp(angleDelta(roll, zeroRoll) * .72, -28, 28);
+        tilt += (target - tilt) * (useGyro ? .09 : .48);
+      }
+      if (useGyro) return { tilt };
+      if (!previous || elapsed < 8 || elapsed > 250) return { tilt, speed: 0, source: 'orientation' };
 
       const rate = pose.map((value, index) => {
         const before = previous.pose[index];
         return value == null || before == null ? 0 : clamp(angleDelta(value, before) * 1000 / elapsed, -500, 500);
       });
-      return rotation(now, Math.hypot(...rate), rate[2] || rate[1] || rate[0], tilt);
+      const direction = roll == null || previous.roll == null
+        ? Math.sign(rate[0] || rate[2] || rate[1]) : Math.sign(angleDelta(roll, previous.roll) || rate[0]);
+      return rotation(now, Math.hypot(...rate), direction, 'orientation');
     },
   };
 }

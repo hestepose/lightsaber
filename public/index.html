@@ -31,6 +31,7 @@
       </header>
       <main class="stage" aria-label="Saber simulator">
         <div class="reticle" aria-hidden="true"></div>
+        <canvas id="effects" class="effects" aria-hidden="true"></canvas>
         <div class="saber" id="saber">
           <div class="blade" aria-hidden="true"><span id="spark" class="spark"></span></div>
           <button class="hilt" id="power" type="button" aria-label="Saber power" aria-pressed="false" title="Tap to ignite or retract">
@@ -71,7 +72,28 @@
       <form method="dialog">
         <h2 id="motion-title">Motion</h2>
         <p id="motion-steps"></p>
-        <button type="submit" autofocus>Done</button>
+        <div class="diagnostics">
+          <span>Input</span><output id="motion-source">—</output>
+          <label for="motion-strength">Swing strength</label><meter id="motion-strength" min="0" max="500" value="0"></meter>
+          <label for="sensitivity">Sensitivity</label>
+          <select id="sensitivity">
+            <option value="low">Low</option>
+            <option value="normal" selected>Normal</option>
+            <option value="high">High</option>
+          </select>
+          <label for="keep-awake">Keep screen awake</label><input id="keep-awake" type="checkbox" checked>
+          <label for="haptics">Clash vibration</label><input id="haptics" type="checkbox" checked>
+          <label for="sound-font">Sound font</label>
+          <select id="sound-font">
+            <option value="coda">CODA</option>
+            <option value="teensy">TeensySF</option>
+          </select>
+        </div>
+        <div class="dialog-actions">
+          <button id="recenter" type="button">Recenter</button>
+          <button type="submit" autofocus>Done</button>
+        </div>
+        <p class="credits"><a id="font-credits" href="./audio/coda/CREDITS.txt" target="_blank" rel="noopener">Audio credits</a></p>
       </form>
     </dialog>
   </body>

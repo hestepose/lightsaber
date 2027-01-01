@@ -80,6 +80,8 @@ button[hidden] { display: none; }
   pointer-events: none;
 }
 
+.effects { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
 .saber {
   position: absolute;
   inset: 8% 0 9%;
@@ -192,6 +194,13 @@ dialog::backdrop { background: #03060acc; }
 dialog h2 { font-size: 1rem; margin: 0; }
 dialog p { font-size: .9rem; line-height: 1.5; }
 dialog button { min-height: 44px; border: 1px solid #66798a; border-radius: 8px; background: #253543; padding-inline: 1rem; }
+.diagnostics { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .65rem 1rem; align-items: center; font-size: .85rem; }
+.diagnostics :is(output, input) { justify-self: end; }
+.diagnostics meter { width: 5.5rem; }
+.diagnostics select { padding: .3rem; font: inherit; }
+.dialog-actions { display: flex; margin-top: 1.2rem; gap: .5rem; justify-content: space-between; }
+.credits { margin-bottom: 0; }
+.credits a { color: #acc2d8; }
 
 @media (max-width: 359px) {
   .palette button { width: 36px; }
