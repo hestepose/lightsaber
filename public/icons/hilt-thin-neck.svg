@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 224">
+  <defs>
+    <linearGradient id="alloy">
+      <stop stop-color="#192630"/><stop offset=".25" stop-color="#647b83"/>
+      <stop offset=".38" stop-color="#e6e7db"/><stop offset=".51" stop-color="#8f9d9c"/>
+      <stop offset=".74" stop-color="#44545e"/><stop offset="1" stop-color="#15202a"/>
+    </linearGradient>
+    <linearGradient id="copper">
+      <stop stop-color="#3d2520"/><stop offset=".28" stop-color="#a96848"/>
+      <stop offset=".44" stop-color="#eeb990"/><stop offset=".59" stop-color="#a36549"/>
+      <stop offset="1" stop-color="#382326"/>
+    </linearGradient>
+    <pattern id="rings" width="44" height="12" patternUnits="userSpaceOnUse">
+      <path d="M0 2h44v5H0z" fill="#111a22"/>
+      <path d="M0 8h44" stroke="#e2ebeb" opacity=".48"/>
+    </pattern>
+  </defs>
+  <path fill="url(#alloy)" stroke="#121b23" stroke-width="2" d="M16 7 25 1h30l9 6-5 15-12 8v24l9 8v20l6 9v98l-5 9v11l-8 13H31l-8-13v-11l-5-9V91l6-9V62l9-8V30l-12-8z"/>
+  <path fill="url(#copper)" d="M33 29h14v26H33zM25 60h30l3 6H22zM20 185h40v8H20z"/>
+  <path fill="#171c21" d="M27 7h26v5H27zM31 34h18v3H31zm1 8h16v3H32zm-1 8h18v3H31zM26 202h28v6H26z"/>
+  <path fill="url(#rings)" d="M20 89h40v96H20z"/>
+  <path fill="url(#alloy)" stroke="#25333c" stroke-width=".7" d="M29 62h22l4 7-4 11H29l-4-11zM36 95h8v85h-8z"/>
+  <circle cx="40" cy="70" r="6.5" fill="#101921" stroke="#c0c9bd"/>
+  <path d="M22 17h36M28 84h24M30 211h20m-16 5h12" fill="none" stroke="#d9e2db" opacity=".63"/>
+</svg>

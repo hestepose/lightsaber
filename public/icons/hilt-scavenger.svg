@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 224">
+  <defs>
+    <linearGradient id="alloy">
+      <stop stop-color="#17282a"/><stop offset=".21" stop-color="#58685d"/>
+      <stop offset=".38" stop-color="#c2baa0"/><stop offset=".58" stop-color="#777c68"/>
+      <stop offset=".78" stop-color="#3f4f46"/><stop offset="1" stop-color="#1c292a"/>
+    </linearGradient>
+    <linearGradient id="wrap">
+      <stop stop-color="#302721"/><stop offset=".37" stop-color="#8d6b51"/>
+      <stop offset=".58" stop-color="#634839"/><stop offset="1" stop-color="#312420"/>
+    </linearGradient>
+    <pattern id="cloth" width="38" height="13" patternUnits="userSpaceOnUse">
+      <path d="m-6 9 49-7m-49 12 49-7" stroke="#b39773" stroke-opacity=".35"/>
+      <path d="m-6 11 49-7" stroke="#251b1b" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <path fill="url(#alloy)" stroke="#142022" stroke-width="2" d="M18 10 31 1h25l10 9 5 14-6 10-9 7v35l4 10v94l5 10v20l-11 12H25l-9-10v-26l5-9V83l-4-10V39l-8-9V20z"/>
+  <path fill="#202c2b" d="M16 19h47l5 5-4 5H14zM22 38h7v29h-7zm26 4h9v11h-9zM18 194h44v10H18z"/>
+  <path fill="url(#wrap)" stroke="#211917" d="M21 87l10-5 27 4v89l-8 7-29-5z"/>
+  <path fill="url(#cloth)" d="M21 87l10-5 27 4v89l-8 7-29-5z"/>
+  <path fill="none" stroke="#b6a684" stroke-width="2" d="M26 11h31M22 74h34m-33 110 32 3m-31 23h31M17 55l10-7m23-14 11-5"/>
+  <path fill="#a6814d" d="M14 83h8v54h-8zm45 90h11v24H59z"/>
+  <path fill="#37423b" stroke="#bfb193" d="M28 54h18l5 6v11l-5 6H28l-5-6V60z"/>
+  <circle cx="37" cy="64" r="6.5" fill="#132025" stroke="#8c9a91"/>
+</svg>

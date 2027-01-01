@@ -1,11 +1,12 @@
 import { createEffects } from './effects.js';
-import { createMotionReader } from './motion.js';
-import { preloadSound, setSound, soundClash, soundMovement } from './sound.js';
+import { createFlickDetector, createMotionReader } from './motion.js';
+import { preloadSound, prepareSound, setSound, soundClash, soundMovement } from './sound.js';
 import { createTorch } from './torch.js';
 import { createScreenLock } from './wake.js';
 
 const root = document.documentElement;
 const $ = id => document.getElementById(id);
+const app = document.querySelector('.app');
 const saber = $('saber');
 const stage = document.querySelector('.stage');
 const power = $('power');
@@ -14,9 +15,10 @@ const clashButton = $('clash');
 const motionButton = $('motion');
 const motionGuide = $('motion-guide');
 const enableMotionButton = $('enable-motion');
+const flickIgnite = $('flick-ignite');
+const ignitionHint = $('ignition-hint');
 const armory = $('armory-guide');
 const spark = $('spark');
-const lighting = document.querySelector('.app');
 const lightRim = $('light-rim');
 const screenLight = $('screen-light');
 const torchButton = $('torch');
@@ -31,6 +33,10 @@ const install = $('install');
 const guide = $('install-guide');
 const palette = document.querySelector('.palette');
 const swatches = [...palette.querySelectorAll('[data-color]')];
+
+document.addEventListener('contextmenu', event => {
+  if (event.target.closest('.app, .sheet') && !event.target.closest('a, input, select')) event.preventDefault();
+});
 
 function remember(key, value) {
   try { localStorage.setItem(`saber-${key}`, value); } catch { /* Storage is optional. */ }
@@ -106,7 +112,7 @@ let glowAnimation;
 let lastGlow = -Infinity;
 screenLight.checked = recall('screen-light') !== 'off';
 function updateScreenLight() {
-  lighting.classList.toggle('has-blade-light', active && screenLight.checked);
+  app.classList.toggle('has-blade-light', active && screenLight.checked);
   if (!active || !screenLight.checked || reducedEffects.matches) glowAnimation?.cancel();
 }
 screenLight.addEventListener('change', () => {
@@ -134,11 +140,15 @@ function pulseLight(kind, strength = 0) {
 
 function setPower(next, effect) {
   active = next;
+  flick.reset();
+  if (!active) flickCooldown = performance.now() + 650;
   saber.classList.toggle('is-on', active);
   power.setAttribute('aria-pressed', String(active));
   clashButton.disabled = !active;
-  if (!active) resetMovement();
-  else reader.recenter();
+  if (!active) {
+    resetMovement();
+    if (sensing && flickIgnite.checked && !document.hidden) watchMotion();
+  } else reader = createMotionReader();
   updateScreenLight();
   if (effect === 'ignite') pulseLight('ignite');
   if (hasCameraAPI) {
@@ -165,6 +175,7 @@ sound.addEventListener('click', () => {
   audible = !audible;
   remember('sound', audible ? 'on' : 'off');
   updateSoundButton();
+  if (audible && !active && flickIgnite.checked) void prepareSound(fontPicker.value);
   void setSound(active && audible && !document.hidden, undefined, fontPicker.value);
 });
 
@@ -251,6 +262,14 @@ for (const option of hilts) {
 }
 $('armory').addEventListener('click', () => armory.showModal());
 
+const crackedKyber = $('cracked-kyber');
+crackedKyber.checked = recall('cracked-kyber') === 'on';
+saber.classList.toggle('is-cracked', crackedKyber.checked);
+crackedKyber.addEventListener('change', () => {
+  saber.classList.toggle('is-cracked', crackedKyber.checked);
+  remember('cracked-kyber', crackedKyber.checked ? 'on' : 'off');
+});
+
 let reader = createMotionReader();
 let sensing = false;
 let requesting;
@@ -258,53 +277,45 @@ let lastReading = -Infinity;
 let motionWatch;
 let manualUntil = -Infinity;
 let lastClash = -Infinity;
-let leanTimer;
+let gestureTimer;
 let gesture;
 let sparkAnimation;
 let direction = 1;
 let latestSource;
 let latestSpeed = 0;
 let lastDiagnostic = -Infinity;
-let tiltFrame = 0;
-let displayTilt = 0;
-let targetTilt = 0;
-let previousFrame;
-let tiltDeflection = 0;
+const flick = createFlickDetector();
+let flickCooldown = -Infinity;
+let sensorFeedbackAfter = -Infinity;
+flickIgnite.checked = recall('flick-ignite') === 'on';
 
-function renderTilt(now) {
-  const dt = Math.min(50, now - (previousFrame ?? now - 16));
-  previousFrame = now;
-  displayTilt += (targetTilt - displayTilt) * (1 - Math.exp(-dt / 33));
-  const moving = Math.abs(targetTilt - displayTilt) > .12;
-  if (!moving) displayTilt = targetTilt;
-  saber.style.setProperty('--lean', `${displayTilt.toFixed(2)}deg`);
-  tiltFrame = moving ? requestAnimationFrame(renderTilt) : 0;
-  if (!tiltFrame) previousFrame = undefined;
+function armFlick() {
+  flick.reset();
+  if (flickIgnite.checked && audible) void prepareSound(fontPicker.value);
+  void enableMotion();
 }
 
-function showTilt(angle) {
-  targetTilt = angle;
-  if (!tiltFrame && Math.abs(displayTilt - targetTilt) > .12) tiltFrame = requestAnimationFrame(renderTilt);
-}
+flickIgnite.addEventListener('change', () => {
+  remember('flick-ignite', flickIgnite.checked ? 'on' : 'off');
+  flick.reset();
+  updateIgnitionHint();
+  if (flickIgnite.checked) armFlick();
+});
 
-function resetTilt() {
-  cancelAnimationFrame(tiltFrame);
-  tiltFrame = 0;
-  displayTilt = targetTilt = 0;
-  tiltDeflection = 0;
-  previousFrame = undefined;
-  saber.style.removeProperty('--lean');
+function updateIgnitionHint() {
+  ignitionHint.textContent = flickIgnite.checked && motionButton.dataset.state === 'live'
+    ? 'Flick or tap to ignite' : 'Tap to ignite';
 }
 
 function resetMovement() {
-  clearTimeout(leanTimer);
+  clearTimeout(gestureTimer);
   clearTimeout(motionWatch);
-  resetTilt();
   saber.style.removeProperty('--gesture');
   sparkAnimation?.cancel();
   visual.clear();
   reader = createMotionReader();
   manualUntil = -Infinity;
+  sensorFeedbackAfter = -Infinity;
   lastClash = -Infinity;
   latestSpeed = 0;
   direction = 1;
@@ -322,6 +333,7 @@ const motionLabels = {
 function motionStatus(state) {
   motionButton.dataset.state = state;
   motionButton.title = `Settings: ${motionLabels[state]}`;
+  updateIgnitionHint();
   refreshDiagnostics();
 }
 
@@ -329,14 +341,13 @@ function refreshDiagnostics() {
   if (!motionGuide.open) return;
   const state = motionButton.dataset.state;
   enableMotionButton.hidden = sensing || state === 'waiting';
-  $('recenter').disabled = state !== 'live';
   const names = { gyro: 'Gyroscope', orientation: 'Orientation', accelerometer: 'Accelerometer', touch: 'Touch' };
   const source = active && latestSource === 'touch' ? names.touch
     : state === 'live' ? (names[latestSource] ?? '—') : '—';
   if ($('motion-source').value !== source) $('motion-source').value = source;
   $('motion-strength').value = state === 'live' || latestSource === 'touch' ? latestSpeed : 0;
   const instructions = {
-    live: 'Swing or swipe. Hold the phone upright to recenter.',
+    live: 'Swing the phone for feedback. The blade stays fixed to the screen. Swipe to swing on-screen.',
     blocked: 'Allow motion access in your browser’s site settings, then reload. Swipe still works.',
     idle: 'Enable motion to swing with your phone, or swipe on the blade.',
     waiting: 'Waiting for motion data. Try moving your phone.',
@@ -351,10 +362,9 @@ function watchMotion() {
   motionWatch = setTimeout(function check() {
     if (performance.now() - lastReading >= 1400) {
       motionStatus('missing');
-      showTilt(0);
       latestSpeed = 0;
     }
-    if (active) motionWatch = setTimeout(check, 1500);
+    if (active || flickIgnite.checked) motionWatch = setTimeout(check, 1500);
   }, 1500);
 }
 
@@ -393,14 +403,19 @@ async function enableMotion() {
 
 function connectMotion() {
   sensing = true;
-  window.addEventListener('devicemotion', event => acceptMotion(reader.motion(event, performance.now())));
-  window.addEventListener('deviceorientation', event => acceptMotion(reader.orientation(event, performance.now())));
+  function read(method, event) {
+    const now = performance.now();
+    if (document.hidden || now < sensorFeedbackAfter) return;
+    acceptMotion(reader[method](event, now), now);
+  }
+  window.addEventListener('devicemotion', event => read('motion', event));
+  window.addEventListener('deviceorientation', event => read('orientation', event));
   watchMotion();
 }
 
-function acceptMotion(sample) {
-  if (!sample || document.hidden) return;
-  lastReading = performance.now();
+function acceptMotion(sample, now) {
+  if (!sample) return;
+  lastReading = now;
   if (sample.source) latestSource = sample.source;
   if (sample.speed != null) latestSpeed = sample.speed;
   if (motionButton.dataset.state !== 'live') motionStatus('live');
@@ -408,14 +423,20 @@ function acceptMotion(sample) {
     lastDiagnostic = lastReading;
     refreshDiagnostics();
   }
-  if (!active) return;
-  if (sample.source) tiltDeflection = sample.deflection ?? 0;
-  if (sample.tilt != null) showTilt(Math.max(-34, Math.min(34, sample.tilt + tiltDeflection)));
+  if (!active) {
+    if (!flickIgnite.checked) return;
+    if (now < flickCooldown || motionGuide.open || armory.open || guide.open) {
+      flick.reset();
+    } else if (flick.sample(sample, now) && getComputedStyle(app).visibility !== 'hidden') {
+      sensorFeedbackAfter = now + 420;
+      setPower(true, 'ignite');
+    }
+    return;
+  }
   if (sample.direction) direction = sample.direction;
   if (sample.speed != null && lastReading >= manualUntil) {
     const strength = sample.speed * sensitivityLevels[sensitivity.value];
     soundMovement(strength, .095);
-    if (strength > 75) visual.swing(bladeColor, 92);
     if (strength > 135) pulseLight('swing', strength);
   }
   if (sample.hit) triggerClash();
@@ -425,12 +446,8 @@ motionButton.addEventListener('click', () => {
   motionGuide.showModal();
   refreshDiagnostics();
 });
-enableMotionButton.addEventListener('click', () => void enableMotion());
-$('recenter').addEventListener('click', () => {
-  reader.recenter();
-  resetTilt();
-  motionGuide.close();
-});
+enableMotionButton.addEventListener('click', armFlick);
+for (const dialog of [motionGuide, armory, guide]) dialog.addEventListener('close', () => flick.reset());
 
 function triggerSwing(strength, gestureDirection) {
   if (!active || document.hidden) return;
@@ -438,10 +455,10 @@ function triggerSwing(strength, gestureDirection) {
   latestSource = 'touch';
   latestSpeed = strength;
   manualUntil = performance.now() + 210;
-  clearTimeout(leanTimer);
+  clearTimeout(gestureTimer);
   const angle = Math.min(22, 9 + strength / 24);
   saber.style.setProperty('--gesture', `${direction * angle}deg`);
-  leanTimer = setTimeout(() => saber.style.removeProperty('--gesture'), 145);
+  gestureTimer = setTimeout(() => saber.style.removeProperty('--gesture'), 145);
   soundMovement(strength, .10);
   visual.swing(bladeColor, 170);
   pulseLight('swing', strength);
@@ -458,12 +475,7 @@ function triggerClash() {
     { opacity: .94, transform: 'scale(.7)' },
     { opacity: 0, transform: reduced ? 'scale(.7)' : 'scale(1.6)' },
   ], { duration: 180, easing: 'ease-out' });
-  if (!reduced) {
-    visual.clash(direction);
-    saber.style.setProperty('--gesture', `${direction * 6}deg`);
-    clearTimeout(leanTimer);
-    leanTimer = setTimeout(() => saber.style.removeProperty('--gesture'), 90);
-  }
+  if (!reduced) visual.clash(direction);
   if (haptics.checked && !haptics.disabled) navigator.vibrate(55);
   pulseLight('clash');
   void soundClash();
@@ -499,6 +511,8 @@ for (const eventName of ['pointercancel', 'lostpointercapture']) {
 clashButton.addEventListener('click', triggerClash);
 
 function rest() {
+  flick.reset();
+  flickCooldown = performance.now() + 650;
   if (active) setPower(false);
   else void setSound(false);
 }

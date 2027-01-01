@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#0b1015">
     <title>Lightsaber Sim</title>
     <link rel="manifest" href="./manifest.webmanifest">
-    <link rel="icon" href="./icons/saber.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+    <link rel="icon" href="./icons/kyber.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icons/kyber-180.png">
     <link rel="stylesheet" href="./saber.css">
     <script type="module" src="./saber.js"></script>
   </head>
@@ -16,7 +16,7 @@
       <div class="startup-mark">
         <div class="startup-saber">
           <div class="startup-blade"></div>
-          <img src="./icons/hilt.svg" alt="" width="80" height="224" fetchpriority="high">
+          <img src="./icons/hilt-classic.svg" alt="" width="80" height="224" fetchpriority="high">
         </div>
         <p>Lightsaber Sim</p>
       </div>
@@ -53,9 +53,9 @@
           <button class="hilt" id="power" type="button" aria-label="Saber power" aria-pressed="false" title="Tap to ignite or retract">
             <span class="quillon quillon-left" aria-hidden="true"></span>
             <span class="quillon quillon-right" aria-hidden="true"></span>
-            <img id="hilt-art" src="./icons/hilt.svg" alt="" draggable="false" width="80" height="224">
+            <img id="hilt-art" src="./icons/hilt-classic.svg" alt="" draggable="false" width="80" height="224">
             <span class="indicator" aria-hidden="true"></span>
-            <span class="ignition-hint" aria-hidden="true">Tap to ignite</span>
+            <span class="ignition-hint" id="ignition-hint" aria-hidden="true">Tap to ignite</span>
           </button>
         </div>
         <button class="icon-button clash-button" id="clash" type="button" aria-label="Clash" title="Clash" disabled>
@@ -99,10 +99,20 @@
         <section class="panel" aria-labelledby="hilt-label">
           <h3 id="hilt-label">Hilt</h3>
           <div class="hilts" role="group" aria-labelledby="hilt-label">
-            <button type="button" data-hilt="classic" aria-pressed="true"><img src="./icons/hilt.svg" alt="">Classic</button>
-            <button type="button" data-hilt="curved" aria-pressed="false"><img src="./icons/hilt-curved.svg" alt="">Curved</button>
-            <button type="button" data-hilt="guard" aria-pressed="false"><img src="./icons/hilt-guard.svg" alt="">Crossguard</button>
+            <button type="button" data-hilt="classic" aria-pressed="true"><img src="./icons/hilt-classic.svg" alt="" draggable="false">Classic</button>
+            <button type="button" data-hilt="curved" aria-pressed="false"><img src="./icons/hilt-curved.svg" alt="" draggable="false">Curved</button>
+            <button type="button" data-hilt="guard" aria-pressed="false"><img src="./icons/hilt-guard.svg" alt="" draggable="false">Crossguard</button>
+            <button type="button" data-hilt="thin-neck" aria-pressed="false"><img src="./icons/hilt-thin-neck.svg" alt="" draggable="false">Thin Neck</button>
+            <button type="button" data-hilt="scavenger" aria-pressed="false"><img src="./icons/hilt-scavenger.svg" alt="" draggable="false">Scavenger</button>
           </div>
+        </section>
+        <section class="panel" aria-labelledby="crystal-condition">
+          <h3 id="crystal-condition">Crystal condition</h3>
+          <div class="diagnostics">
+            <label for="cracked-kyber">Cracked Kyber</label>
+            <input id="cracked-kyber" type="checkbox" aria-describedby="cracked-description">
+          </div>
+          <p id="cracked-description" class="option-description">Jagged, unstable glow in your selected crystal color.</p>
         </section>
         <section class="panel diagnostics" aria-label="Sound">
           <label for="sound-font">Sound font</label>
@@ -128,9 +138,11 @@
               <option value="normal" selected>Normal</option>
               <option value="high">High</option>
             </select>
+            <label for="flick-ignite">Flick to ignite</label>
+            <input id="flick-ignite" type="checkbox" aria-describedby="flick-description">
           </div>
+          <p id="flick-description" class="option-description">With the blade off, hold still briefly, then flick your wrist. Tap Enable motion after reopening if needed.</p>
           <p id="motion-steps"></p>
-          <button id="recenter" type="button">Recenter</button>
           <button id="enable-motion" type="button">Enable motion</button>
         </section>
         <section class="panel" aria-labelledby="feedback-label">

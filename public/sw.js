@@ -1,12 +1,12 @@
-const CACHE = 'saber-v8';
+const CACHE = 'saber-v12';
 const fontFiles = ['hum.wav', 'swing-low.wav', 'swing-high.wav', 'ignite.mp3', 'retract.mp3',
   'clash-1.mp3', 'clash-2.mp3', 'clash-3.mp3', 'CREDITS.txt', 'LICENSE.txt'];
 const ASSETS = [
   './', './index.html', './saber.css', './saber.js', './motion.js', './sound.js', './manifest.webmanifest',
   './effects.js', './wake.js', './torch.js',
-  './icons/hilt.svg', './icons/hilt-curved.svg', './icons/hilt-guard.svg',
-  './icons/saber.svg', './icons/apple-touch-icon.png',
-  './icons/saber-192.png', './icons/saber-512.png',
+  './icons/hilt-classic.svg', './icons/hilt-curved.svg', './icons/hilt-guard.svg',
+  './icons/hilt-thin-neck.svg', './icons/hilt-scavenger.svg',
+  './icons/kyber.svg', './icons/kyber-180.png', './icons/kyber-192.png', './icons/kyber-512.png',
   ...['coda', 'teensy'].flatMap(font => fontFiles.map(file => `./audio/${font}/${file}`)),
 ];
 const urls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));

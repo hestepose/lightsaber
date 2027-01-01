@@ -9,7 +9,7 @@
   "theme_color": "#0b1015",
   "background_color": "#0b1015",
   "icons": [
-    { "src": "./icons/saber-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
-    { "src": "./icons/saber-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+    { "src": "./icons/kyber-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "./icons/kyber-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
   ]
 }

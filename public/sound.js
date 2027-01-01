@@ -60,6 +60,10 @@ async function unlock(font) {
   return decoded;
 }
 
+export function prepareSound(font) {
+  return unlock(font).catch(() => null);
+}
+
 function volume(level) {
   const node = context.createGain();
   node.gain.value = level;
